@@ -5,7 +5,8 @@ import { Sidebar } from './components/Sidebar';
 import { ChatList } from './components/ChatList';
 import { ContactInfo } from './components/ContactInfo';
 import { ChatInterface } from './components/ChatInterface';
-import { Settings } from './components/Settings';
+import { Settings, SettingsSection } from './components/Settings';
+import { useTicketConfig } from './components/TicketSettings';
 import { DateFilter, DateRange } from './components/DateFilter';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from './components/ui/resizable';
 import { CallWidget } from './components/CallWidget';
@@ -21,13 +22,13 @@ import { VoipCallDetail } from './components/VoipCallDetail';
 import { VoipContactInfo } from './components/VoipContactInfo';
 import { VOIP_CALLS } from './data/voipCalls';
 import { ConversationLink, ConversationTickets, NewTicketForm, QuickCreateTicket, TicketsView, contactsOf, ticketFromForm } from './components/TicketsView';
-import { EventIcon, STATUS_OPTIONS, SYSTEM, TICKET_VIEWS, Ticket, TicketNotification, TicketView, applyPatch, inView, isOpen, nextTicketId, nowLabel, runTimers, sampleNotifications, sampleTickets, watchersOf } from './data/tickets';
+import { EventIcon, STATUS_OPTIONS, SYSTEM, missingRequired, resetTicketConfig, setTicketConfig, TICKET_VIEWS, Ticket, TicketNotification, TicketView, applyPatch, inView, isOpen, nextTicketId, nowLabel, runTimers, sampleNotifications, sampleTickets, watchersOf } from './data/tickets';
 import { ResolveConversationDialog } from './components/ResolveConversationDialog';
 import { Toaster, toast } from 'sonner';
 import { SimConsole } from './components/SimConsole';
 import { Sim, USE_CASES } from './lib/scenarios';
 import { boutiqueStart, seedOthers } from './lib/aiInbox';
-import { showSuccessToast } from './components/HarmonyToast';
+import { showInfoToast, showSuccessToast } from './components/HarmonyToast';
 
 // Types
 interface Chat {
@@ -261,6 +262,9 @@ function TeamInbox() {
     closeAstraPage,
   } = useAstraAdoption();
   const [selectedView, setSelectedView] = useState<'home' | 'settings'>('home');
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('team-inbox-settings');
+  // Every screen re-reads Settings › Tickets when an admin changes it.
+  useTicketConfig();
 
   // The demo controls ask for a channel so a surface is shown in context
   // rather than over whatever happened to be open.
@@ -560,6 +564,7 @@ function TeamInbox() {
     reset: () => {
       toast.dismiss();
       aiInbox.reset();
+      resetTicketConfig();
       setTickets(sampleTickets());
       setNotifications(sampleNotifications());
       setConvStatus({});
@@ -586,7 +591,7 @@ function TeamInbox() {
     assignConversation: (id, to) => assignConversation(id, asAssignee(to)),
     setTicketStatus: (id, name) => {
       const opt = STATUS_OPTIONS.find((o) => o.name === name)!;
-      patchTicket(seedTicket(id), { status: opt.category, statusName: name === opt.category ? undefined : name }, 'status', 'changed status to', name);
+      patchTicket(seedTicket(id), { status: opt.category, statusName: opt.isDefault ? undefined : name }, 'status', 'changed status to', name);
     },
     reply: (conversationId, text) => {
       aiInbox.sendReply(conversationId, text);
@@ -610,6 +615,8 @@ function TeamInbox() {
       ...t, deleted: { by: ME, at: new Date() }, activity: [...t.activity, ticketEvent('deleted', 'deleted this ticket')],
     }))),
     openNotifications: () => setNotificationsOpen(true),
+    showSettings: (section) => { setSettingsSection(section); setSelectedView('settings'); },
+    configure: (fn) => setTicketConfig(fn),
   };
   const runCase = (i: number) => {
     setSimCase(i);
@@ -659,7 +666,7 @@ function TeamInbox() {
         chatCounts={chatCounts}
         customFilters={customFilters}
         onCustomFilterDelete={handleCustomFilterDelete}
-        onSettingsClick={() => setSelectedView('settings')}
+        onSettingsClick={() => { setSettingsSection(inboxMode === 'tickets' ? 'tickets-general' : 'team-inbox-settings'); setSelectedView('settings'); }}
         onOpenScorecardBuilder={() => setShowScorecardBuilder(true)}
         onOpenVoipDialer={() => { setVoipDialerNumber(''); setShowVoipDialer(true); }}
         extraFilters={handoffPage ? aiViewFilters : undefined}
@@ -675,7 +682,13 @@ function TeamInbox() {
 
         {/* Content Area */}
         {selectedView === 'settings' ? (
-          <Settings onClose={() => setSelectedView('home')} />
+          <Settings
+            onClose={() => setSelectedView('home')}
+            section={settingsSection}
+            onSectionChange={setSettingsSection}
+            tickets={tickets}
+            setTickets={setTickets}
+          />
         ) : inboxMode === 'tickets' ? (
           <TicketsView
             tickets={tickets}
@@ -785,7 +798,13 @@ function TeamInbox() {
                           onOpen={openTicket}
                           onStatus={(t, name) => {
                             const opt = STATUS_OPTIONS.find((o) => o.name === name)!;
-                            patchTicket(t, { status: opt.category, statusName: name === opt.category ? undefined : name }, 'status', 'changed status to', name);
+                            // Required to solve (R9.7): the ticket page shows which fields are missing.
+                            const missing = opt.category === 'Solved' ? missingRequired(t, 'solve') : [];
+                            if (missing.length) {
+                              showInfoToast(`Fill in ${missing.join(', ')} to solve ${num(t)}`, { label: 'Open ticket', onClick: () => openTicket(t) });
+                              return;
+                            }
+                            patchTicket(t, { status: opt.category, statusName: opt.isDefault ? undefined : name }, 'status', 'changed status to', name);
                           }}
                           onAssignee={(t, name) => {
                             // The current ticket and its conversation share an assignee: changing one changes both.

@@ -1,4 +1,5 @@
-import type { TicketView } from '../data/tickets';
+import type { TicketConfig, TicketView } from '../data/tickets';
+import type { TicketSettingsSection } from '../components/TicketSettings';
 
 // The simulation console's use cases. Each one resets the demo data, then
 // puts the prototype in the state that shows the case, so they can be shown
@@ -23,6 +24,9 @@ export interface Sim {
   advanceDays: (days: number) => void;
   deleteTicket: (ticketId: string) => void;
   openNotifications: () => void;
+  showSettings: (section: TicketSettingsSection) => void;
+  /** Change Settings › Tickets as an admin would. */
+  configure: (fn: (c: TicketConfig) => TicketConfig) => void;
 }
 
 export interface UseCase {
@@ -253,6 +257,81 @@ export const USE_CASES: UseCase[] = [
       sim.customerReplies('mira', 'Any update on the address change? I’m travelling from Friday.');
       sim.showTickets('All open', 'TKT-1039');
       sim.openNotifications();
+    },
+  },
+
+  // --- Ticket settings --------------------------------------------------------
+  {
+    id: 'settings-general',
+    group: 'Ticket settings',
+    title: 'Auto-solve and auto-close timers',
+    points: [
+      'Settings › Tickets › General. Waiting on customer solves after 3 days by default, or Off.',
+      'Solved closes after 4 days; it can’t be turned off.',
+      'A new number only applies to tickets that start counting afterwards.',
+    ],
+    run: (sim) => sim.showSettings('tickets-general'),
+  },
+  {
+    id: 'settings-statuses',
+    group: 'Ticket settings',
+    title: 'Custom statuses',
+    points: [
+      'Six fixed categories. Custom statuses go under In progress, both Waiting and Solved.',
+      'Defaults can be renamed, not turned off. Custom ones carry a description for the team.',
+      'Turning one off moves its tickets to the category’s default.',
+    ],
+    run: (sim) => sim.showSettings('tickets-statuses'),
+  },
+  {
+    id: 'settings-categories',
+    group: 'Ticket settings',
+    title: 'Categories, up to three levels',
+    points: [
+      'Each branch can stop at one, two or three levels.',
+      'Rename and every ticket shows the new name. Turned off: can’t be picked, tickets keep it.',
+      'Each row shows how many tickets use it.',
+    ],
+    run: (sim) => sim.showSettings('tickets-categories'),
+  },
+  {
+    id: 'settings-fields',
+    group: 'Ticket settings',
+    title: 'Fields, tags and required fields',
+    points: [
+      'Built-in attributes and custom fields in one table, with Required to create and Required to solve.',
+      'Custom fields: text, number, date, drop-down, multi-select, yes / no.',
+      'Ticket tags are separate from contact tags; operators only pick from this list.',
+    ],
+    run: (sim) => sim.showSettings('tickets-fields'),
+  },
+  {
+    id: 'required-create',
+    group: 'Ticket settings',
+    title: 'Required to create',
+    points: [
+      'Category and Order number are required to create.',
+      'The card marks them with * and won’t create until they’re filled in.',
+    ],
+    run: (sim) => {
+      sim.configure((c) => ({ ...c, requiredToCreate: ['Category', 'Order number'] }));
+      sim.showConversation('helena');
+      sim.createTicket('helena', 'h0');
+    },
+  },
+  {
+    id: 'required-solve',
+    group: 'Ticket settings',
+    title: 'Required to solve',
+    points: [
+      'Order number is required to solve. Ananya’s ticket doesn’t have one yet.',
+      'Solving the chat leaves that ticket open and says why.',
+      'On the ticket page the field is marked *, and choosing Solved points to what’s missing.',
+    ],
+    run: (sim) => {
+      sim.configure((c) => ({ ...c, requiredToSolve: ['Order number'] }));
+      sim.showConversation('ananya');
+      sim.solveConversation('ananya');
     },
   },
 ];

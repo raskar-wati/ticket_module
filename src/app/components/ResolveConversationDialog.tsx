@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
-import { Ticket, statusName } from '../data/tickets';
+import { Ticket, missingRequired, statusName } from '../data/tickets';
 import { StatusIcon } from './TicketsView';
 
 /**
@@ -15,7 +15,9 @@ export function ResolveConversationDialog({ tickets, onSolve, onCancel }: {
   onSolve: (ticketIds: string[]) => void;
   onCancel: () => void;
 }) {
-  const [picked, setPicked] = useState(() => tickets.map((t) => t.id));
+  // A ticket missing a field required to solve can't be solved here (R9.7); it stays open.
+  const blockedBy = (t: Ticket) => missingRequired(t, 'solve');
+  const [picked, setPicked] = useState(() => tickets.filter((t) => blockedBy(t).length === 0).map((t) => t.id));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const n = picked.length;
 
@@ -30,9 +32,11 @@ export function ResolveConversationDialog({ tickets, onSolve, onCancel }: {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex flex-col rounded-[8px] border border-[#e7e9e8]">
-          {tickets.map((t, i) => (
-            <label key={t.id} className={`flex cursor-pointer items-center gap-3 px-3 py-[10px] hover:bg-[#f6f7f6] ${i > 0 ? 'border-t border-[#e7e9e8]' : ''}`}>
-              <Checkbox checked={picked.includes(t.id)} onCheckedChange={() => toggle(t.id)} aria-label={`Solve ${t.id}`} />
+          {tickets.map((t, i) => {
+            const missing = blockedBy(t);
+            return (
+            <label key={t.id} className={`flex items-center gap-3 px-3 py-[10px] ${missing.length ? 'cursor-default' : 'cursor-pointer hover:bg-[#f6f7f6]'} ${i > 0 ? 'border-t border-[#e7e9e8]' : ''}`}>
+              <Checkbox checked={picked.includes(t.id)} disabled={missing.length > 0} onCheckedChange={() => toggle(t.id)} aria-label={`Solve ${t.id}`} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-[#1b1d1c]">{t.title}</span>
                 <span className="flex min-w-0 items-center gap-1 text-xs text-[#848a86]">
@@ -40,9 +44,13 @@ export function ResolveConversationDialog({ tickets, onSolve, onCancel }: {
                   <StatusIcon status={t.status} label={statusName(t)} className="size-3 shrink-0" />
                   <span className="truncate">{statusName(t)}</span>
                 </span>
+                {missing.length > 0 && (
+                  <span className="block text-xs text-[var(--wati-text-error-default)]">Needs {missing.join(', ')} to solve; stays open</span>
+                )}
               </span>
             </label>
-          ))}
+            );
+          })}
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={onCancel}>Cancel</AlertDialogCancel>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowUpRight, CalendarDays, ChevronDown, ChevronsUpDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronsUpDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { showSuccessToast } from './HarmonyToast';
@@ -19,8 +19,8 @@ import { AstraLogo } from './AstraLogo';
 import { AI_AGENTS, ME, TEAMS, TEAMMATES, Assignee } from '../lib/aiInbox';
 import {
   CATEGORIES, NUMBERS, blankFields, PRIORITY_COLOR, STATUS_OPTIONS, STATUS_STYLE, TICKET_PRIORITIES, TICKET_TAGS, statusName,
-  ActivityItem, EventIcon, isOpen, Ticket, TicketComment, TicketEvent, TicketPriority, TicketStatus, dueLabel, initials, isOverdue, nowLabel,
-  applyPatch, autoCloseOn, autoSolveOn, purgeOn, shortDate, AUTO_SOLVE_DAYS, AUTO_CLOSE_DAYS, RESTORE_DAYS,
+  ActivityItem, EventIcon, isOpen, Ticket, TicketComment, TicketField, TicketEvent, TicketPriority, TicketStatus, dueLabel, initials, isOverdue, nowLabel,
+  applyPatch, autoCloseOn, autoSolveOn, purgeOn, shortDate, RESTORE_DAYS, FIELDS, FieldDef, defaultStatusName, isRequired, missingRequired,
 } from '../data/tickets';
 
 // Tickets in the Team Inbox: the list, the ticket itself, and its properties,
@@ -276,7 +276,7 @@ function TicketList({
           onApply={(segs, oldFirst) => { setFilters(segs); setOldestFirst(oldFirst); }}
           title="Filter Tickets"
           attributes={FILTER_ATTRIBUTES}
-          valuesFor={FILTER_VALUES}
+          valuesFor={filterValues()}
           oldFirstLabel="Show old tickets first"
           allowSave={false}
         />
@@ -340,14 +340,14 @@ function Followers({ ticket, onChange }: { ticket: Ticket; onChange: (patch: Par
 /** What the ticket list can be filtered by (PRD R6), in the inbox's filter dialog. */
 const opt = (v: string) => ({ value: v, label: v });
 const FILTER_ATTRIBUTES = ['Status', 'Assignee', 'Priority', 'Category', 'Ticket tag', 'Type'].map(opt);
-const FILTER_VALUES: Record<string, { value: string; label: string }[]> = {
-  Status: ['New', ...STATUS_OPTIONS.map((o) => o.name), 'Closed'].map(opt),
+const filterValues = (): Record<string, { value: string; label: string }[]> => ({
+  Status: [defaultStatusName('New'), ...STATUS_OPTIONS.map((o) => o.name), defaultStatusName('Closed')].map(opt),
   Assignee: ['Unassigned', ...TEAMS, ...TEAMMATES].map(opt),
   Priority: TICKET_PRIORITIES.map(opt),
   Category: [...Object.keys(CATEGORIES), 'Uncategorized'].map(opt),
   'Ticket tag': TICKET_TAGS.map(opt),
   Type: ['Online', 'In store', 'Phone'].map(opt),
-};
+});
 type Segment = { attribute: string; operation: string; value: string };
 
 /** Picks of one kind are OR'd, different kinds AND'd. The picked value sits in `operation`, as the dialog stores it. */
@@ -839,13 +839,51 @@ function Section({ title, children, defaultOpen = true }: React.PropsWithChildre
 }
 
 /** Label and value, as in the contact panel's attributes. */
-function Row({ label, children }: React.PropsWithChildren<{ label: string }>) {
+/** A property. Required ones carry "*"; a missing one shows "{Field} is required" under it (R9.7). */
+function Row({ label, children, required, error }: React.PropsWithChildren<{ label: string; required?: boolean; error?: boolean }>) {
   return (
-    <div className="flex items-center gap-2 w-full min-h-8">
-      <span className="w-[40%] max-w-[96px] shrink-0 truncate text-sm text-muted-foreground" title={label}>{label}</span>
-      <div className="min-w-0 flex-1 text-sm text-foreground">{children}</div>
+    <div className="flex flex-col w-full">
+      <div className="flex items-center gap-2 w-full min-h-8">
+        <span className={`w-[40%] max-w-[96px] shrink-0 truncate text-sm ${error ? 'text-[var(--wati-text-error-default)]' : 'text-muted-foreground'}`} title={label}>
+          {label}{required && <span aria-hidden> *</span>}
+        </span>
+        <div className="min-w-0 flex-1 text-sm text-foreground">{children}</div>
+      </div>
+      {error && <p className="pl-[min(40%,96px)] ml-2 -mt-[2px] mb-1 text-xs text-[var(--wati-text-error-default)]">{label} is required</p>}
     </div>
   );
+}
+
+const FIELD_INPUT = 'h-8 w-full -ml-2 px-2 rounded-md text-sm outline-none placeholder:text-[#a3a8a5] hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)] disabled:bg-transparent';
+
+/** One custom field's input, by its type (R9.3). Multi-select values are kept comma-separated. */
+function FieldInput({ field, value, onChange, disabled }: { field: FieldDef; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  switch (field.type) {
+    case 'select': return <PickSelect value={value || undefined} options={field.options} placeholder="Empty" disabled={disabled} onChange={onChange} />;
+    case 'yesno': return <PickSelect value={value || undefined} options={['Yes', 'No']} placeholder="Empty" disabled={disabled} onChange={onChange} />;
+    case 'multiselect': {
+      const picked = value ? value.split(', ') : [];
+      const set = (next: string[]) => onChange(next.join(', '));
+      return (
+        <div className="flex flex-wrap items-center gap-1 py-1">
+          {picked.map((v) => <Chip key={v} onRemove={disabled ? undefined : () => set(picked.filter((x) => x !== v))}>{v}</Chip>)}
+          {!disabled && <AddFromList label={`Add ${field.label.toLowerCase()}`} options={field.options.filter((o) => !picked.includes(o))} onPick={(o) => set([...picked, o])} />}
+        </div>
+      );
+    }
+    default:
+      return (
+        <input
+          type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+          value={value}
+          placeholder="Empty"
+          disabled={disabled}
+          aria-label={field.label}
+          onChange={(e) => onChange(e.target.value)}
+          className={FIELD_INPUT}
+        />
+      );
+  }
 }
 
 const TRIGGER = 'h-8 w-[calc(100%+16px)] border-0 bg-transparent shadow-none px-2 -mx-2 hover:bg-[#f6f7f6] text-sm data-[placeholder]:text-[#a3a8a5]';
@@ -987,6 +1025,13 @@ function TicketProperties({
   const locked = ticket.status === 'Closed' || !!ticket.deleted;
   const solveOn = autoSolveOn(ticket);
   const closeOn = autoCloseOn(ticket);
+  // Required to solve (R9.7): marked "*"; an attempt to solve with any empty is
+  // stopped, and each stays flagged until it's filled in.
+  const [blocked, setBlocked] = useState<string[]>([]);
+  const missing = missingRequired(ticket, 'solve');
+  const errors = blocked.filter((a) => missing.includes(a));
+  const req = (attr: string) => !locked && isRequired(attr, 'solve');
+  const err = (attr: string) => errors.includes(attr);
   const created = ticket.activity.find((a) => a.kind === 'event' && a.icon === 'created');
 
   return (
@@ -1004,11 +1049,18 @@ function TicketProperties({
               onPick={(name) => {
                 if (name === statusName(ticket)) return;
                 const opt = STATUS_OPTIONS.find((o) => o.name === name)!;
+                if (opt.category === 'Solved' && missing.length) { setBlocked(missing); return; }
+                setBlocked([]);
                 onSet('status', opt.category, { icon: 'status', action: 'changed status to', value: name });
-                onChange({ statusName: name === opt.category ? undefined : name });
+                onChange({ statusName: opt.isDefault ? undefined : name });
               }}
             />
           </Row>
+          {errors.length > 0 && (
+            <p role="alert" className="-mt-1 pl-[min(40%,96px)] ml-2 text-xs text-[var(--wati-text-error-default)]">
+              Fill in {errors.join(', ')} to solve this ticket
+            </p>
+          )}
           {/* The timers that will move it on their own (R1.5) */}
           {!ticket.deleted && (solveOn || closeOn) && (
             <p className="-mt-1 pl-[min(40%,96px)] ml-2 text-xs text-[#848a86]">
@@ -1017,7 +1069,7 @@ function TicketProperties({
                 : `Closes on ${shortDate(closeOn!)}`}
             </p>
           )}
-          <Row label="Assignee">
+          <Row label="Assignee" required={req('Assignee')} error={err('Assignee')}>
             <AssigneePicker
               value={ticket.assignee}
               disabled={locked}
@@ -1031,7 +1083,7 @@ function TicketProperties({
           {ticket.followsConversation && (
             <p className="-mt-1 pl-[min(40%,96px)] ml-2 text-xs text-[#848a86]">Follows conversation</p>
           )}
-          <Row label="Priority">
+          <Row label="Priority" required={req('Priority')} error={err('Priority')}>
             <PickSelect
               value={ticket.priority}
               options={TICKET_PRIORITIES}
@@ -1067,7 +1119,7 @@ function TicketProperties({
             </Popover>
           </Row>
           {/* Linked drop-downs (R5.2): the next level shows once the one above is picked, and only if the branch goes deeper. */}
-          <Row label="Category">
+          <Row label="Category" required={req('Category')} error={err('Category')}>
             <PickSelect value={cat1} options={Object.keys(CATEGORIES)} placeholder="Uncategorized" disabled={locked} onChange={(v) => v !== cat1 && onSet('category', [v], { icon: 'category', action: 'set category to', value: v })} />
           </Row>
           {cat1 && level2.length > 0 && (
@@ -1080,7 +1132,7 @@ function TicketProperties({
               <PickSelect value={cat3} options={level3} disabled={locked} onChange={(v) => v !== cat3 && onSet('category', [cat1, cat2, v], { icon: 'category', action: 'set category to', value: `${cat1} › ${cat2} › ${v}` })} />
             </Row>
           )}
-          <Row label="Ticket tags">
+          <Row label="Ticket tags" required={req('Ticket tags')} error={err('Ticket tags')}>
             <div className="flex flex-wrap items-center gap-1 py-1">
               {ticket.tags.map((tag) => (
                 <Chip key={tag} onRemove={locked ? undefined : () => onChange({ tags: ticket.tags.filter((t) => t !== tag) })}>{tag}</Chip>
@@ -1088,22 +1140,17 @@ function TicketProperties({
               {!locked && <AddFromList label="Add ticket tag" options={TICKET_TAGS.filter((t) => !ticket.tags.includes(t))} onPick={(t) => onChange({ tags: [...ticket.tags, t] })} />}
             </div>
           </Row>
-          {/* Custom fields the admin set up (R9.3) */}
-          {ticket.fields.map((f, i) => {
-            const set = (value: string) => onChange({ fields: ticket.fields.map((x, j) => (j === i ? { ...x, value } : x)) });
+          {/* Custom fields that are on, from Settings › Tickets › Fields (R9.3) */}
+          {FIELDS.map((f) => {
+            const value = ticket.fields.find((x) => x.label === f.label)?.value ?? '';
+            const set = (v: string) => onChange({
+              fields: ticket.fields.some((x) => x.label === f.label)
+                ? ticket.fields.map((x) => (x.label === f.label ? { ...x, value: v } : x))
+                : [...ticket.fields, { label: f.label, value: v }],
+            });
             return (
-              <Row key={f.label} label={f.label}>
-                {f.type === 'select' ? (
-                  <PickSelect value={f.value || undefined} options={f.options} placeholder="Empty" disabled={locked} onChange={set} />
-                ) : (
-                  <input
-                    value={f.value}
-                    placeholder="Empty"
-                    disabled={locked}
-                    onChange={(e) => set(e.target.value)}
-                    className="h-8 w-full -ml-2 px-2 rounded-md text-sm outline-none placeholder:text-[#a3a8a5] hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)] disabled:bg-transparent"
-                  />
-                )}
+              <Row key={f.id} label={f.label} required={req(f.label)} error={err(f.label)}>
+                <FieldInput field={f} value={value} onChange={set} disabled={locked} />
               </Row>
             );
           })}
@@ -1163,6 +1210,9 @@ export type NewTicketForm = {
   priority: TicketPriority;
   /** The assignee still follows the conversation's (R1.2); off once picked by hand. */
   follows: boolean;
+  /** Only asked for on the card when an admin requires them to create (R9.7). */
+  tags: string[];
+  fields: TicketField[];
 };
 
 /** Everyone who has a ticket, for the contact picker. */
@@ -1178,6 +1228,8 @@ const blankForm = (link?: ConversationLink): NewTicketForm => ({
   assignee: link?.assignee ?? null,
   priority: 'Normal',
   follows: !!link,
+  tags: [],
+  fields: blankFields(),
 });
 
 /** The ticket a filled card becomes. Title falls back to "Ticket #number" (R1.1). */
@@ -1193,8 +1245,8 @@ export function ticketFromForm(form: NewTicketForm, link: ConversationLink | und
     followsConversation: form.follows,
     dueAt: null,
     category: form.category,
-    tags: [],
-    fields: blankFields(),
+    tags: form.tags,
+    fields: form.fields,
     followers: [],
     conversationId: link?.conversationId ?? null,
     contactId: form.contact!.id,
@@ -1210,7 +1262,7 @@ export function ticketFromForm(form: NewTicketForm, link: ConversationLink | und
 }
 
 /** Every category path, at each level, for one searchable list (R5.2). */
-const CATEGORY_PATHS: [string?, string?, string?][] = Object.entries(CATEGORIES).flatMap(([c1, subs]) => [
+const categoryPaths = (): [string?, string?, string?][] => Object.entries(CATEGORIES).flatMap(([c1, subs]) => [
   [c1] as [string],
   ...Object.entries(subs).flatMap(([c2, types]) => [[c1, c2] as [string, string], ...types.map((c3) => [c1, c2, c3] as [string, string, string])]),
 ]);
@@ -1260,19 +1312,27 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
   const [dirty, setDirty] = useState(false);
   const [tried, setTried] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [picker, setPicker] = useState<null | 'contact' | 'number' | 'category' | 'assignee' | 'priority'>(null);
+  const [picker, setPicker] = useState<null | string>(null);
   const titleRef = React.useRef<HTMLInputElement>(null);
   const set = (patch: Partial<NewTicketForm>) => { setForm((f) => ({ ...f, ...patch })); setDirty(true); setConfirming(false); };
   const pick = (p: typeof picker) => (o: boolean) => setPicker(o ? p : null);
 
   const missing = { contact: !form.contact, number: !form.number };
+  // What an admin requires to create (R9.7), on top of contact and number.
+  const required = missingRequired(form, 'create');
+  const need = (attr: string) => isRequired(attr, 'create');
+  const bad = (attr: string) => tried && required.includes(attr);
+  const extraFields = FIELDS.filter((f) => need(f.label));
+  const fieldValue = (label: string) => form.fields.find((f) => f.label === label)?.value ?? '';
+  const setField = (label: string, value: string) =>
+    set({ fields: form.fields.some((f) => f.label === label) ? form.fields.map((f) => (f.label === label ? { ...f, value } : f)) : [...form.fields, { label, value }] });
   const create = () => {
     setTried(true);
-    if (!missing.contact && !missing.number) onCreate(form);
+    if (!missing.contact && !missing.number && required.length === 0) onCreate(form);
   };
   const requestClose = () => (dirty ? setConfirming(true) : onClose());
   const numberLabel = NUMBERS.find((n) => n.number === form.number);
-  const errors = tried ? [missing.contact && 'Contact', missing.number && 'Channel and number'].filter(Boolean) : [];
+  const errors = tried ? [missing.contact && 'Contact', missing.number && 'Channel and number', ...required].filter(Boolean) : [];
 
   return (
     <DialogPrimitive.Root open onOpenChange={(o) => { if (!o) requestClose(); }}>
@@ -1312,9 +1372,9 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
             ref={titleRef}
             value={form.title}
             onChange={(e) => set({ title: e.target.value })}
-            placeholder={`Ticket #${nextId.replace('TKT-', '')}`}
+            placeholder={need('Title') ? 'Title *' : `Ticket #${nextId.replace('TKT-', '')}`}
             aria-label="Title"
-            className="mx-[16px] mt-[10px] bg-transparent text-[18px] leading-[28px] font-semibold text-[#1b1d1c] placeholder:text-[#a3a8a5] focus:outline-none"
+            className={`mx-[16px] mt-[10px] bg-transparent text-[18px] leading-[28px] font-semibold text-[#1b1d1c] focus:outline-none ${bad('Title') ? 'placeholder:text-[var(--wati-text-error-default,#d92d20)]' : 'placeholder:text-[#a3a8a5]'}`}
           />
           <textarea
             value={form.description}
@@ -1366,14 +1426,14 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
             </>}
 
             <PropChip
-              icon={FolderTree} empty={!form.category[0]}
+              icon={FolderTree} empty={!form.category[0]} error={bad('Category')}
               open={picker === 'category'} onOpenChange={pick('category')} width={320}
               content={
                 <Command>
                   <CommandInput placeholder="Search categories" />
                   <CommandList>
                     <CommandEmpty>No categories found</CommandEmpty>
-                    {CATEGORY_PATHS.map((p) => (
+                    {categoryPaths().map((p) => (
                       <CommandItem key={pathLabel(p)} value={pathLabel(p)} onSelect={() => { set({ category: p }); setPicker(null); }}>
                         <span className="truncate">{pathLabel(p)}</span>
                       </CommandItem>
@@ -1382,15 +1442,15 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
                 </Command>
               }
             >
-              {form.category[0] ? pathLabel(form.category) : 'Category'}
+              {form.category[0] ? pathLabel(form.category) : need('Category') ? 'Category *' : 'Category'}
             </PropChip>
 
             <PropChip
-              icon={Users} empty={!form.assignee}
+              icon={Users} empty={!form.assignee} error={bad('Assignee')}
               open={picker === 'assignee'} onOpenChange={pick('assignee')}
               content={<AssigneeList agents={false} onPick={(a) => { set({ assignee: assigneeLabel(a), follows: false }); setPicker(null); }} />}
             >
-              {form.assignee ?? 'Unassigned'}
+              {form.assignee ?? (need('Assignee') ? 'Assignee *' : 'Unassigned')}
             </PropChip>
 
             <PropChip
@@ -1408,6 +1468,46 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
             >
               {form.priority}
             </PropChip>
+
+            {need('Ticket tags') && (
+              <PropChip
+                icon={Tag} empty={form.tags.length === 0} error={bad('Ticket tags')}
+                open={picker === 'tags'} onOpenChange={pick('tags')} width={240}
+                content={
+                  <Command>
+                    <CommandInput placeholder="Search ticket tags" />
+                    <CommandList>
+                      <CommandEmpty>No tags found</CommandEmpty>
+                      {TICKET_TAGS.map((t) => (
+                        <CommandItem key={t} value={t} onSelect={() => set({ tags: form.tags.includes(t) ? form.tags.filter((x) => x !== t) : [...form.tags, t] })}>
+                          <Check className={`size-4 ${form.tags.includes(t) ? 'opacity-100' : 'opacity-0'}`} />
+                          {t}
+                        </CommandItem>
+                      ))}
+                    </CommandList>
+                  </Command>
+                }
+              >
+                {form.tags.length ? form.tags.join(', ') : 'Ticket tags *'}
+              </PropChip>
+            )}
+
+            {/* Custom fields an admin requires to create */}
+            {extraFields.map((f) => (
+              <PropChip
+                key={f.id}
+                icon={ClipboardPen} empty={!fieldValue(f.label)} error={bad(f.label)}
+                open={picker === `field:${f.id}`} onOpenChange={pick(`field:${f.id}`)} width={260}
+                content={
+                  <div className="p-3 flex flex-col gap-2">
+                    <p className="text-xs font-medium text-[#848a86]">{f.label}</p>
+                    <FieldInput field={f} value={fieldValue(f.label)} onChange={(v) => setField(f.label, v)} />
+                  </div>
+                }
+              >
+                {fieldValue(f.label) || `${f.label} *`}
+              </PropChip>
+            ))}
           </div>
 
           {errors.length > 0 && (
@@ -1452,7 +1552,7 @@ function CategoryPicker({ value, onPick, disabled }: { value: Ticket['category']
           <CommandInput placeholder="Search categories" />
           <CommandList>
             <CommandEmpty>No categories found</CommandEmpty>
-            {CATEGORY_PATHS.map((p) => (
+            {categoryPaths().map((p) => (
               <CommandItem key={pathLabel(p)} value={pathLabel(p)} onSelect={() => { onPick(p); setOpen(false); }}>
                 <span className="truncate">{pathLabel(p)}</span>
               </CommandItem>

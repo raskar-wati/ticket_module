@@ -705,9 +705,10 @@ export function Sidebar({
 
       {/* Settings stays at the bottom while the views scroll */}
       <div className={`shrink-0 border-t border-[#e7e9e8] px-4 py-3 transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : 'opacity-100'}`}>
-        {/* Not wired up in this prototype: clicking does nothing. */}
+        {/* Opens Settings › Tickets when in Tickets, Team Inbox settings otherwise */}
         <button
           type="button"
+          onClick={onSettingsClick}
           className="w-full flex items-center gap-2 p-2 rounded-md text-xs text-gray-700 hover:bg-gray-50 transition-colors"
         >
           <Settings className="w-4 h-4 text-gray-500" />
