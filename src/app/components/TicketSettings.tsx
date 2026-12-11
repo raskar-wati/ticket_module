@@ -1,5 +1,6 @@
 import React, { useState, useSyncExternalStore } from 'react';
-import { ChevronDown, ChevronRight, Pencil, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Info, Pencil, Plus } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
@@ -415,7 +416,17 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
   return (
     <div className="flex flex-col gap-5">
       <section className="flex flex-col gap-1">
-        <GroupHead action={<AddButton onClick={() => setAdding(true)}>Add field</AddButton>}>Ticket fields</GroupHead>
+        <GroupHead action={<AddButton onClick={() => setAdding(true)}>Add field</AddButton>}>
+          Ticket fields
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" aria-label="About required fields" className="text-[#848a86] hover:text-[#1b1d1c]"><Info className="size-[14px]" /></button>
+            </TooltipTrigger>
+            <TooltipContent side="right" className="max-w-[260px] text-[12px] leading-[17px]">
+              Required fields aren’t checked for tickets created by rules, auto-solved tickets, or tickets marked No action needed.
+            </TooltipContent>
+          </Tooltip>
+        </GroupHead>
         <div className={LIST}>
           <div className={`${COLS} px-4 py-2 text-[12px] text-black/45`}>
             <span>Field</span>
@@ -450,7 +461,6 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
             );
           })}
         </div>
-        <p className={`${HELP} px-1 pt-1`}>Not checked for tickets created by rules, auto-solved tickets, or tickets marked No action needed.</p>
       </section>
 
       <section className="flex flex-col gap-1">
