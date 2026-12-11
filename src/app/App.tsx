@@ -7,6 +7,7 @@ import { ContactInfo } from './components/ContactInfo';
 import { ChatInterface } from './components/ChatInterface';
 import { TicketSettingsSection, useTicketConfig } from './components/TicketSettings';
 import { InboxSettingsModal, InboxSettingsTab } from './components/InboxSettingsModal';
+import { AnalyticsPage } from './components/AnalyticsPage';
 import { DateFilter, DateRange } from './components/DateFilter';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from './components/ui/resizable';
 import { CallWidget } from './components/CallWidget';
@@ -264,6 +265,8 @@ function TeamInbox() {
   const [selectedView, setSelectedView] = useState<'home' | 'settings'>('home');
   // Team Inbox settings modal, from Settings at the bottom of the inbox sidebar.
   const [inboxSettingsOpen, setInboxSettingsOpen] = useState(false);
+  // Analytics in the rail: the Dashboard with ticket reports (R7).
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [inboxSettingsTab, setInboxSettingsTab] = useState<InboxSettingsTab>('chat');
   const [ticketSettingsSection, setTicketSettingsSection] = useState<TicketSettingsSection>('tickets-general');
   // Every screen re-reads Settings › Tickets when an admin changes it.
@@ -319,6 +322,7 @@ function TeamInbox() {
   // The quick-create card: from a message (with its conversation) or from the list.
   const [creating, setCreating] = useState<{ link?: ConversationLink } | null>(null);
   const openTicket = (t: Ticket) => {
+    setAnalyticsOpen(false);
     setInboxMode('tickets');
     if (!inView(t, ticketView)) setTicketView(t.deleted ? 'Deleted' : 'All open');
     setSelectedTicketId(t.id);
@@ -657,17 +661,20 @@ function TeamInbox() {
       />
       <div className="flex flex-1 min-h-0">
       <SideNavigation
-        active={inboxSettingsOpen ? 'settings' : 'inbox'}
+        active={inboxSettingsOpen ? 'settings' : analyticsOpen ? 'analytics' : 'inbox'}
         onNavigate={(m) => {
           // Settings is the Team Inbox settings modal, same as the sidebar's Settings.
           if (m === 'settings') { setInboxSettingsTab(inboxMode === 'tickets' ? 'tickets' : 'chat'); setInboxSettingsOpen(true); }
           // This branch demos the AI handoff inbox only; the Team Inbox and
           // Analytics nudge pages belong to another requirement.
-          if (m === 'inbox') { setSelectedView('home'); setPage('handoff'); }
+          if (m === 'analytics') setAnalyticsOpen(true);
+          if (m === 'inbox') { setAnalyticsOpen(false); setSelectedView('home'); setPage('handoff'); }
         }}
       />
       <div className="flex flex-1 min-w-0 mr-[8px] bg-white border border-b-0 border-[#e7e9e8] rounded-t-[8px] overflow-hidden">
-      {page === 'analytics' ? (
+      {analyticsOpen ? (
+        <AnalyticsPage />
+      ) : page === 'analytics' ? (
         <WhatsAppCallsAnalytics />
       ) : (
       <>
