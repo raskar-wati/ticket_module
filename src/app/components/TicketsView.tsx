@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowUpRight, CalendarDays, ChevronDown, ChevronsUpDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, PanelLeft, PanelRight, Plus, Reply, Search, Ticket as Ticket_, UserRound, Users, X } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronDown, ChevronsUpDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
+import { showSuccessToast } from './HarmonyToast';
 import { Button } from './ui/button';
 import { Calendar } from './ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -17,6 +20,7 @@ import { AI_AGENTS, ME, TEAMS, TEAMMATES, Assignee } from '../lib/aiInbox';
 import {
   CATEGORIES, NUMBERS, blankFields, PRIORITY_COLOR, STATUS_OPTIONS, STATUS_STYLE, TICKET_PRIORITIES, TICKET_TAGS, statusName,
   ActivityItem, EventIcon, isOpen, Ticket, TicketComment, TicketEvent, TicketPriority, TicketStatus, dueLabel, initials, isOverdue, nowLabel,
+  applyPatch, autoCloseOn, autoSolveOn, purgeOn, shortDate, AUTO_SOLVE_DAYS, AUTO_CLOSE_DAYS, RESTORE_DAYS,
 } from '../data/tickets';
 
 // Tickets in the Team Inbox: the list, the ticket itself, and its properties,
@@ -377,6 +381,9 @@ const EVENT_ICON: Record<EventIcon, React.ComponentType<{ className?: string }>>
   due: CalendarDays,
   category: FolderTree,
   reply: Reply,
+  note: StickyNote,
+  deleted: Trash2,
+  restored: RotateCcw,
 };
 
 const who = (name: string) => (name === ME ? 'You' : name);
@@ -407,16 +414,116 @@ function EventRow({ event }: { event: TicketEvent }) {
   );
 }
 
-function CommentRow({ comment }: { comment: TicketComment }) {
+/** A comment. Your own can be edited or deleted while the ticket isn't closed (R1.12). */
+function CommentRow({ comment, onEdit, onDelete }: { comment: TicketComment; onEdit?: (text: string) => void; onDelete?: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(comment.text);
+  const save = () => {
+    const text = draft.trim();
+    if (text && text !== comment.text) onEdit?.(text);
+    setEditing(false);
+  };
   return (
-    <div className="flex items-start gap-[10px] py-[6px]">
+    <div className="group flex items-start gap-[10px] py-[6px]">
       <ThreadSlot><Avatar name={comment.by} /></ThreadSlot>
       <div className="min-w-0 flex-1 rounded-[10px] border border-[#e7e9e8] bg-white px-3 py-2">
-        <p className="text-xs text-[#848a86]">
-          <span className="font-medium text-[#1b1d1c]">{who(comment.by)}</span> · <span className="tabular-nums">{comment.at}</span>
-        </p>
-        <p className="mt-[2px] text-sm text-[#353735] whitespace-pre-wrap">{withMentions(comment.text)}</p>
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 text-xs text-[#848a86]">
+            <span className="font-medium text-[#1b1d1c]">{who(comment.by)}</span> · <span className="tabular-nums">{comment.at}</span>
+            {comment.edited && <span> · Edited</span>}
+          </p>
+          {onEdit && onDelete && !editing && (
+            <span className="flex shrink-0 items-center gap-[2px] opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              <button type="button" onClick={() => { setDraft(comment.text); setEditing(true); }} aria-label="Edit comment" title="Edit"
+                className="flex size-[24px] items-center justify-center rounded-[6px] text-[#848a86] hover:bg-[#f6f7f6] hover:text-[#353735]">
+                <Pencil className="size-[13px]" />
+              </button>
+              <button type="button" onClick={onDelete} aria-label="Delete comment" title="Delete"
+                className="flex size-[24px] items-center justify-center rounded-[6px] text-[#848a86] hover:bg-[#f6f7f6] hover:text-[var(--wati-text-error-default)]">
+                <Trash2 className="size-[13px]" />
+              </button>
+            </span>
+          )}
+        </div>
+        {editing ? (
+          <div className="mt-[4px] flex flex-col gap-2">
+            <textarea
+              autoFocus
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
+                if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); }
+              }}
+              rows={Math.max(2, Math.ceil(draft.length / 70))}
+              aria-label="Edit comment"
+              className="w-full resize-none rounded-md border border-[#e7e9e8] px-2 py-1 text-sm text-[#353735] outline-none focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
+              <Button size="sm" onClick={save} disabled={!draft.trim()}>Save</Button>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-[2px] text-sm text-[#353735] whitespace-pre-wrap">{withMentions(comment.text)}</p>
+        )}
       </div>
+    </div>
+  );
+}
+
+/** The ticket's note: where things stand now, overwritten as it changes (R1.8). */
+function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean; onSave: (text: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(ticket.note?.text ?? '');
+  const save = () => {
+    if (draft.trim() !== (ticket.note?.text ?? '')) onSave(draft.trim());
+    setEditing(false);
+  };
+  if (!ticket.note && !editing) {
+    if (locked) return null;
+    return (
+      <button type="button" onClick={() => { setDraft(''); setEditing(true); }}
+        className="mt-3 self-start flex items-center gap-[6px] rounded-md -mx-2 px-2 py-1 text-xs font-medium text-[#505451] hover:bg-[#f6f7f6]">
+        <StickyNote className="size-[14px] text-[#848a86]" /> Add note
+      </button>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-[10px] bg-[var(--wati-surface-warning-subtle)] px-3 py-2">
+      <div className="flex items-center gap-[6px] text-xs text-[#9a5b00]">
+        <StickyNote className="size-[13px]" />
+        <span className="font-medium">Note</span>
+        {ticket.note && !editing && <span className="text-[#9a5b00]/80">· {who(ticket.note.by)} · {ticket.note.at}</span>}
+        <span className="flex-1" />
+        <span className="text-[#9a5b00]/80">Only your team sees this</span>
+      </div>
+      {editing ? (
+        <div className="mt-[6px] flex flex-col gap-2">
+          <textarea
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
+              if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); }
+            }}
+            rows={Math.max(2, Math.ceil(draft.length / 80))}
+            placeholder="Where this stands now"
+            aria-label="Note"
+            className="w-full resize-none rounded-md border border-[#e7e9e8] bg-white px-2 py-1 text-sm text-[#353735] outline-none placeholder:text-[#a3a8a5] focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
+            <Button size="sm" onClick={save}>Save</Button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" disabled={locked} onClick={() => { setDraft(ticket.note?.text ?? ''); setEditing(true); }}
+          className="mt-[2px] block w-full text-left text-sm text-[#353735] whitespace-pre-wrap disabled:cursor-default">
+          {ticket.note?.text}
+        </button>
+      )}
     </div>
   );
 }
@@ -473,8 +580,15 @@ export function CustomerTickets({ tickets, onSelect }: { tickets: Ticket[]; onSe
 
 function TicketDetail({
   ticket, others, onSelectTicket, isDetailsOpen, onToggleDetails, onChange, onComment, onOpenConversation,
+  onEditComment, onDeleteComment, onNote, onNoActionNeeded, onDelete, onRestore,
 }: {
   ticket: Ticket;
+  onEditComment: (id: string, text: string) => void;
+  onDeleteComment: (id: string) => void;
+  onNote: (text: string) => void;
+  onNoActionNeeded: () => void;
+  onDelete: () => void;
+  onRestore: () => void;
   isDetailsOpen: boolean;
   onToggleDetails: () => void;
   /** Other tickets from the same customer. */
@@ -486,6 +600,10 @@ function TicketDetail({
 }) {
   const [composing, setComposing] = useState(false);
   const [othersOpen, setOthersOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  // Closed tickets are read only (R1.3); deleted ones too, until restored (R1.6).
+  const closed = ticket.status === 'Closed';
+  const locked = closed || !!ticket.deleted;
   const endRef = React.useRef<HTMLDivElement>(null);
   const openOthers = others.filter((t) => isOpen(t.status)).length;
 
@@ -495,12 +613,12 @@ function TicketDetail({
       const typing = (e.target as HTMLElement)?.closest('input, textarea, [contenteditable="true"], [role="listbox"], [role="dialog"]');
       if (e.key === 'Escape' && composing) { setComposing(false); return; }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'c') { e.preventDefault(); setComposing(true); }
+      if (e.key === 'c' && !locked) { e.preventDefault(); setComposing(true); }
       if (e.key === 'o' && ticket.conversationId) { e.preventDefault(); onOpenConversation(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [composing, onOpenConversation, ticket.conversationId]);
+  }, [composing, locked, onOpenConversation, ticket.conversationId]);
 
   const firstRender = React.useRef(true);
   React.useEffect(() => {
@@ -538,7 +656,31 @@ function TicketDetail({
           )}
         </p>
         <Followers ticket={ticket} onChange={onChange} />
+        {ticket.noActionNeeded && <span className="shrink-0 text-xs text-[#848a86]">No action needed</span>}
         <StatusBadge status={ticket.status} name={statusName(ticket)} />
+        {/* Marking and deleting (R1.6) */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label="More actions" className="shrink-0 flex size-[24px] items-center justify-center rounded p-1 hover:bg-gray-50">
+              <MoreHorizontal className="w-4 h-4 text-[#505451]" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-[220px]">
+            {ticket.deleted ? (
+              <DropdownMenuItem onSelect={onRestore}><RotateCcw className="size-4" /> Restore ticket</DropdownMenuItem>
+            ) : <>
+              <DropdownMenuItem disabled={!isOpen(ticket.status)} onSelect={onNoActionNeeded}>
+                <CircleDot className="size-4" />
+                <span className="flex flex-col">
+                  <span>No action needed</span>
+                  <span className="text-xs text-[#848a86]">Solves it; left out of reports</span>
+                </span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}><Trash2 className="size-4" /> Delete ticket</DropdownMenuItem>
+            </>}
+          </DropdownMenuContent>
+        </DropdownMenu>
         {/* Same toggle as the conversation header: shows or hides Details. */}
         <button
           type="button"
@@ -552,19 +694,36 @@ function TicketDetail({
       </div>
 
       <div className="flex-1 overflow-y-auto">
+        {ticket.deleted && (
+          <div className="flex items-center gap-3 border-b border-[#f2d3d3] bg-[#fdf3f3] px-6 py-[10px] text-sm text-[#353735]">
+            <Trash2 className="size-4 shrink-0 text-[var(--wati-text-error-default)]" />
+            <p className="min-w-0 flex-1">
+              Deleted by {who(ticket.deleted.by)} on {shortDate(ticket.deleted.at)}. Restore it before {shortDate(purgeOn(ticket)!)} or it’s gone for good.
+            </p>
+            <Button variant="outline" size="sm" onClick={onRestore}>Restore</Button>
+          </div>
+        )}
+        {closed && !ticket.deleted && (
+          <div className="flex items-center gap-3 border-b border-[#e7e9e8] bg-[#f6f7f6] px-6 py-[10px] text-sm text-[#505451]">
+            <Info className="size-4 shrink-0 text-[#848a86]" />
+            This ticket is closed and can no longer be edited.
+          </div>
+        )}
         <div className="px-6 pt-6 pb-28">
           {/* The ticket */}
           <div className="flex flex-col gap-2">
             <input
               value={ticket.title}
               onChange={(e) => onChange({ title: e.target.value })}
+              readOnly={locked}
               aria-label="Title"
               className="w-full -mx-2 px-2 py-1 rounded-md text-xl font-semibold text-[#1b1d1c] outline-none hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
             />
             <textarea
               value={ticket.description}
               onChange={(e) => onChange({ description: e.target.value })}
-              placeholder="Add a description"
+              readOnly={locked}
+              placeholder={locked ? '' : 'Add a description'}
               aria-label="Description"
               rows={Math.max(1, Math.ceil(ticket.description.length / 90))}
               className="w-full -mx-2 px-2 py-1 rounded-md text-sm leading-[20px] text-[#353735] resize-none outline-none placeholder:text-[#a3a8a5] hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
@@ -579,6 +738,7 @@ function TicketDetail({
                 Open conversation <ArrowUpRight className="size-[14px]" />
               </button>
             </div>}
+            <NoteBlock key={ticket.note?.at ?? 'none'} ticket={ticket} locked={locked} onSave={onNote} />
           </div>
 
           {/* Its activity */}
@@ -589,7 +749,12 @@ function TicketDetail({
               {groupActivity(ticket.activity).map((g) =>
                 g.kind === 'events'
                   ? <EventRun key={g.key} events={g.events} />
-                  : <CommentRow key={g.id} comment={g} />,
+                  : <CommentRow
+                      key={g.id}
+                      comment={g}
+                      onEdit={g.by === ME && !locked ? (text) => onEditComment(g.id, text) : undefined}
+                      onDelete={g.by === ME && !locked ? () => onDeleteComment(g.id) : undefined}
+                    />,
               )}
             </div>
             <div ref={endRef} />
@@ -620,7 +785,7 @@ function TicketDetail({
               autoFocus
             />
           </div>
-        ) : (
+        ) : locked ? null : (
           <div className="flex justify-center pb-4">
             <div className="pointer-events-auto flex items-center gap-1 rounded-[10px] border border-[#e7e9e8] bg-white p-1 shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
               <button type="button" onClick={() => setComposing(true)} className="flex items-center gap-[6px] rounded-[6px] px-3 py-[6px] text-[13px] font-medium text-[#353735] hover:bg-[#f6f7f6]">
@@ -637,6 +802,21 @@ function TicketDetail({
           </div>
         )}
       </div>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-[440px]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {ticket.id.replace('TKT-', '#')}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It moves to Deleted tickets, where it can be restored for {RESTORE_DAYS} days. After that it’s deleted for good.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={onDelete} className="bg-[var(--wati-text-error-default)] hover:bg-[var(--wati-text-error-default)]/90">Delete ticket</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -804,7 +984,9 @@ function TicketProperties({
   const level3 = cat1 && cat2 ? CATEGORIES[cat1]?.[cat2] ?? [] : [];
   const [dueOpen, setDueOpen] = useState(false);
   // Closed tickets are read only (R1.3).
-  const locked = ticket.status === 'Closed';
+  const locked = ticket.status === 'Closed' || !!ticket.deleted;
+  const solveOn = autoSolveOn(ticket);
+  const closeOn = autoCloseOn(ticket);
   const created = ticket.activity.find((a) => a.kind === 'event' && a.icon === 'created');
 
   return (
@@ -827,6 +1009,14 @@ function TicketProperties({
               }}
             />
           </Row>
+          {/* The timers that will move it on their own (R1.5) */}
+          {!ticket.deleted && (solveOn || closeOn) && (
+            <p className="-mt-1 pl-[min(40%,96px)] ml-2 text-xs text-[#848a86]">
+              {solveOn
+                ? `Solves on ${shortDate(solveOn)} if ${ticket.contactName.split(' ')[0]} doesn’t reply`
+                : `Closes on ${shortDate(closeOn!)}`}
+            </p>
+          )}
           <Row label="Assignee">
             <AssigneePicker
               value={ticket.assignee}
@@ -1366,11 +1556,37 @@ export function TicketsView({
   const update = (patch: Partial<Ticket>, event?: NewEvent) => {
     if (!ticket) return;
     setTickets((all) => all.map((t) => t.id !== ticket.id ? t : {
-      ...t,
-      ...patch,
+      ...applyPatch(t, patch),
       activity: event ? [...t.activity, { kind: 'event' as const, id: `e${Date.now()}`, by: ME, at: nowLabel(), ...event }] : t.activity,
     }));
     if (event) onActivity?.(ticket, event);
+  };
+  const editActivity = (fn: (items: ActivityItem[]) => ActivityItem[]) =>
+    ticket && setTickets((all) => all.map((t) => (t.id !== ticket.id ? t : { ...t, activity: fn(t.activity) })));
+  const editComment = (id: string, text: string) =>
+    editActivity((items) => items.map((a) => (a.kind === 'comment' && a.id === id ? { ...a, text, edited: true } : a)));
+  const deleteComment = (id: string) => {
+    editActivity((items) => items.filter((a) => a.id !== id));
+    showSuccessToast('Comment deleted');
+  };
+  const saveNote = (text: string) =>
+    update({ note: text ? { text, by: ME, at: nowLabel() } : undefined }, { icon: 'note', action: text ? 'updated the note' : 'cleared the note' });
+  const noActionNeeded = () =>
+    update({ status: 'Solved', statusName: undefined, noActionNeeded: true }, { icon: 'status', action: 'marked this ticket', value: 'No action needed' });
+  const remove = () => {
+    if (!ticket) return;
+    const t = ticket;
+    update({ deleted: { by: ME, at: new Date() } }, { icon: 'deleted', action: 'deleted this ticket' });
+    showSuccessToast(`Ticket ${t.id.replace('TKT-', '#')} deleted`, { label: 'Undo', onClick: () => restoreById(t.id) });
+  };
+  const restoreById = (id: string) => {
+    setTickets((all) => all.map((t) => t.id !== id ? t : {
+      ...t,
+      deleted: undefined,
+      activity: [...t.activity, { kind: 'event' as const, id: `e${Date.now()}`, by: ME, at: nowLabel(), icon: 'restored' as const, action: 'restored this ticket' }],
+    }));
+    const t = tickets.find((x) => x.id === id);
+    if (t) onActivity?.(t, { action: 'restored this ticket' });
   };
 
   const comment = (text: string) => {
@@ -1413,6 +1629,12 @@ export function TicketsView({
             onToggleDetails={onToggleDetails}
             onChange={(p) => update(p)}
             onComment={comment}
+            onEditComment={editComment}
+            onDeleteComment={deleteComment}
+            onNote={saveNote}
+            onNoActionNeeded={noActionNeeded}
+            onDelete={remove}
+            onRestore={() => restoreById(ticket.id)}
             onOpenConversation={() => ticket.conversationId && onOpenConversation(ticket.conversationId)}
           />
         ) : (

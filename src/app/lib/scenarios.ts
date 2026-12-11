@@ -17,6 +17,12 @@ export interface Sim {
   reply: (conversationId: string, text: string) => void;
   /** Choose Solved in the conversation header. */
   solveConversation: (conversationId: string) => void;
+  /** A message from the customer arrives. */
+  customerReplies: (conversationId: string, text: string) => void;
+  /** Jump ahead in time so the auto-solve and auto-close timers run. */
+  advanceDays: (days: number) => void;
+  deleteTicket: (ticketId: string) => void;
+  openNotifications: () => void;
 }
 
 export interface UseCase {
@@ -165,5 +171,88 @@ export const USE_CASES: UseCase[] = [
       'Untick any that still need work; solving the chat solves the rest.',
     ],
     run: (sim) => { sim.showConversation('mira'); sim.solveConversation('mira'); },
+  },
+
+  // --- Ticket lifecycle -------------------------------------------------------
+  {
+    id: 'customer-reply',
+    group: 'Ticket lifecycle',
+    title: 'Customer replies, waiting tickets move on',
+    points: [
+      'Mira writes back. Both her open tickets were waiting: one on the team, one on her.',
+      'Her message goes into each ticket’s activity and both go back to In progress.',
+      'The chat history says so, and the assignee gets a notification.',
+    ],
+    run: (sim) => {
+      sim.customerReplies('mira', 'Any update on the address change? I’m travelling from Friday.');
+      sim.showTickets('All open', 'TKT-1039');
+    },
+  },
+  {
+    id: 'auto-solve',
+    group: 'Ticket lifecycle',
+    title: 'Auto-solve and auto-close, three days later',
+    points: [
+      'A ticket waiting on the customer shows when it will solve itself.',
+      'Three days on with no reply from Helena, it solves; the feed says why.',
+      'Solved tickets close after four days and become read only.',
+    ],
+    run: (sim) => { sim.advanceDays(3); sim.showTickets('All tickets', 'TKT-1037'); },
+  },
+  {
+    id: 'no-action',
+    group: 'Ticket lifecycle',
+    title: 'No action needed',
+    points: [
+      'From ⋯ on the ticket: solves it without a category.',
+      'Left out of reports and exports by default.',
+      'Reopening it clears the mark.',
+    ],
+    run: (sim) => sim.showTickets('All open', 'TKT-1042'),
+  },
+  {
+    id: 'delete',
+    group: 'Ticket lifecycle',
+    title: 'Deleted tickets and restoring',
+    points: [
+      'Owners and admins delete mistaken or duplicate tickets from ⋯.',
+      'They wait in Deleted for 30 days, read only, then go for good.',
+      'Restore puts it back where it was.',
+    ],
+    run: (sim) => { sim.deleteTicket('TKT-1036'); sim.showTickets('Deleted', 'TKT-1036'); },
+  },
+  {
+    id: 'closed',
+    group: 'Ticket lifecycle',
+    title: 'Closed tickets are read only',
+    points: [
+      'Closed four days after solving. Nothing can be edited or commented.',
+      'A new request from the customer gets a new ticket.',
+    ],
+    run: (sim) => sim.showTickets('All tickets', 'TKT-1008'),
+  },
+  {
+    id: 'note',
+    group: 'Ticket lifecycle',
+    title: 'Note and comments',
+    points: [
+      'The note holds where things stand now; it’s overwritten, never sent to the customer.',
+      'Comments are the back-and-forth. Your own can be edited or deleted.',
+    ],
+    run: (sim) => sim.showTickets('All open', 'TKT-1039'),
+  },
+  {
+    id: 'notifications',
+    group: 'Ticket lifecycle',
+    title: 'Notifications',
+    points: [
+      'Assignees and followers hear about assignments, status changes, customer replies, comments and due dates.',
+      'Nobody is told about their own changes. Clicking one opens the ticket.',
+    ],
+    run: (sim) => {
+      sim.customerReplies('mira', 'Any update on the address change? I’m travelling from Friday.');
+      sim.showTickets('All open', 'TKT-1039');
+      sim.openNotifications();
+    },
   },
 ];

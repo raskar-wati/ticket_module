@@ -70,11 +70,11 @@ export const CATEGORIES: Record<string, Record<string, string[]>> = {
 
 export const TICKET_TAGS = ['wholesale', 'exchange', 'vip', 'address', 'escalated', 'invoice', 'booking'];
 
-export type EventIcon = 'created' | 'status' | 'assignee' | 'priority' | 'due' | 'category' | 'reply';
+export type EventIcon = 'created' | 'status' | 'assignee' | 'priority' | 'due' | 'category' | 'reply' | 'note' | 'deleted' | 'restored';
 
 /** One line in the ticket's feed: "{by} {action} {value}". */
 export interface TicketEvent { kind: 'event'; id: string; by: string; action: string; value?: string; icon: EventIcon; at: string }
-export interface TicketComment { kind: 'comment'; id: string; by: string; text: string; at: string }
+export interface TicketComment { kind: 'comment'; id: string; by: string; text: string; at: string; edited?: boolean }
 export type ActivityItem = TicketEvent | TicketComment;
 
 const ev = (id: string, by: string, icon: EventIcon, action: string, value: string | undefined, at: string): TicketEvent =>
@@ -114,6 +114,14 @@ export interface Ticket {
   createdAt: string;
   /** Events and comments, oldest first. */
   activity: ActivityItem[];
+  /** When it entered its current status category; starts the auto-solve and auto-close timers (R1.5). */
+  statusSince?: Date;
+  /** Solved without needing work (R1.6): no category needed, left out of reports and exports. */
+  noActionNeeded?: boolean;
+  /** Where things stand now; overwritten, never sent to the customer (R1.8). */
+  note?: { text: string; by: string; at: string };
+  /** Deleted tickets can be restored for 30 days (R1.6). */
+  deleted?: { by: string; at: Date };
 }
 
 const day = 24 * 60 * 60 * 1000;
@@ -122,6 +130,25 @@ const fromToday = (days: number, hour = 18) => {
   d.setHours(hour, 0, 0, 0);
   return d;
 };
+
+const daysAgo = (days: number) => new Date(Date.now() - days * day);
+
+// --- Lifecycle timers (R1.5) ---------------------------------------------------
+// Settings › Tickets › General sets these; the defaults are used until that exists.
+export const AUTO_SOLVE_DAYS = 3;
+export const AUTO_CLOSE_DAYS = 4;
+export const RESTORE_DAYS = 30;
+/** Who the system's own changes are shown as. */
+export const SYSTEM = 'Wati';
+
+const addDays = (d: Date, n: number) => new Date(d.getTime() + n * day);
+/** When a ticket waiting on the customer solves itself, if they don't reply. */
+export const autoSolveOn = (t: Ticket) => t.status === 'Waiting on customer' && t.statusSince ? addDays(t.statusSince, AUTO_SOLVE_DAYS) : null;
+/** When a solved ticket closes. */
+export const autoCloseOn = (t: Ticket) => t.status === 'Solved' && t.statusSince ? addDays(t.statusSince, AUTO_CLOSE_DAYS) : null;
+/** When a deleted ticket is gone for good. */
+export const purgeOn = (t: Ticket) => t.deleted ? addDays(t.deleted.at, RESTORE_DAYS) : null;
+export const shortDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 const ORDER_TYPES = ['Online', 'In store', 'Phone'];
 
@@ -161,6 +188,7 @@ export function sampleTickets(): Ticket[] {
       phone: '+61 468 806 849',
       linkedMessage: { text: 'Hi! Love the new arrivals. Do you do bulk orders? I run a small boutique.', at: '02:01' },
       createdAt: '02:04',
+      statusSince: daysAgo(0),
       activity: [ev('e1', 'Chloe Huang', 'created', 'created this ticket', undefined, '02:04')],
     },
     {
@@ -185,6 +213,7 @@ export function sampleTickets(): Ticket[] {
       phone: '+44 7700 900 412',
       linkedMessage: { text: 'The jacket I ordered is too small. Can I swap it for a larger size?', at: '01:52' },
       createdAt: '01:54',
+      statusSince: daysAgo(0),
       activity: [
         ev('e1', ME, 'created', 'created this ticket', undefined, '01:54'),
         ev('e2', ME, 'assignee', 'assigned this ticket to', ME, '01:58'),
@@ -216,11 +245,14 @@ export function sampleTickets(): Ticket[] {
       phone: '+91 98201 33456',
       linkedMessage: { text: 'I paid for order #39981 but need it delivered to my office instead.', at: '00:41' },
       createdAt: '00:47',
+      statusSince: daysAgo(0),
+      note: { text: 'Warehouse is checking whether #39981 has left Bhiwandi. Don’t change the address until they confirm.', by: 'Jeff He', at: '00:58' },
       activity: [
         ev('e1', ME, 'created', 'created this ticket', undefined, '00:47'),
         ev('e2', ME, 'assignee', 'assigned this ticket to', ME, '00:47'),
         ev('e3', ME, 'status', 'changed status to', 'Waiting on warehouse', '00:52'),
         cm('c1', ME, '@Jeff He can the warehouse confirm whether #39981 has left?', '00:52'),
+        cm('c2', 'Jeff He', 'Warehouse says it left yesterday, tracking to follow.', '01:04'),
       ],
     },
     {
@@ -245,6 +277,7 @@ export function sampleTickets(): Ticket[] {
       phone: '+1 415 555 0199',
       linkedMessage: { text: 'Hello? Is anyone there? I asked to move my appointment an hour ago.', at: 'Yesterday' },
       createdAt: 'Yesterday',
+      statusSince: daysAgo(1),
       activity: [
         ev('e1', 'Nhi Luong', 'created', 'created this ticket', undefined, 'Yesterday'),
         ev('e2', 'Nhi Luong', 'status', 'changed status to', 'Waiting on customer', 'Yesterday'),
@@ -272,6 +305,7 @@ export function sampleTickets(): Ticket[] {
       phone: '+86 138 0013 8000',
       linkedMessage: { text: 'Can you resend the invoice for last month?', at: '23:10' },
       createdAt: '23:11',
+      statusSince: daysAgo(1),
       activity: [
         ev('e1', 'Jeff He', 'created', 'created this ticket', undefined, '23:11'),
         ev('e2', 'Jeff He', 'status', 'changed status to', 'Solved', '23:12'),
@@ -299,6 +333,7 @@ export function sampleTickets(): Ticket[] {
       phone: '+91 98201 33456',
       linkedMessage: { text: 'Can you also add our GST number to the invoice?', at: '00:44' },
       createdAt: '00:48',
+      statusSince: daysAgo(1),
       activity: [
         ev('e1', 'Chloe Huang', 'created', 'created this ticket', undefined, '00:48'),
         ev('e2', 'Chloe Huang', 'status', 'changed status to', 'Waiting on customer', '00:55'),
@@ -326,16 +361,17 @@ export function sampleTickets(): Ticket[] {
       phone: '+91 98201 33456',
       linkedMessage: { text: 'The saree I received is torn near the border.', at: '18 Nov' },
       createdAt: '18 Nov',
+      statusSince: daysAgo(22),
       activity: [
         ev('e1', 'Nhi Luong', 'created', 'created this ticket', undefined, '18 Nov'),
-        ev('e2', 'System', 'status', 'changed status to', 'Closed', '19 Nov'),
+        ev('e2', SYSTEM, 'status', 'changed status to', 'Closed', '19 Nov'),
       ],
     },
     {
       id: 'TKT-1008',
       title: 'Wrong colour delivered',
       description: 'Ordered navy, received black. Exchanged.',
-      status: 'Solved',
+      status: 'Closed',
       priority: 'Normal',
       assignee: 'Jeff He',
       followsConversation: false,
@@ -353,9 +389,11 @@ export function sampleTickets(): Ticket[] {
       phone: '+44 7700 900 412',
       linkedMessage: { text: 'I ordered the navy shirt but got a black one.', at: '12 Nov' },
       createdAt: '12 Nov',
+      statusSince: daysAgo(23),
       activity: [
         ev('e1', 'Jeff He', 'created', 'created this ticket', undefined, '12 Nov'),
         ev('e2', 'Jeff He', 'status', 'changed status to', 'Solved', '14 Nov'),
+        ev('e3', SYSTEM, 'status', 'changed status to', 'Closed', '18 Nov'),
       ],
     },
   ];
@@ -363,12 +401,15 @@ export function sampleTickets(): Ticket[] {
 
 // --- Views -------------------------------------------------------------------
 
-export const TICKET_VIEWS = ['My open', 'All open', 'Unassigned', 'Overdue', 'All tickets'] as const;
+export const TICKET_VIEWS = ['My open', 'All open', 'Unassigned', 'Overdue', 'All tickets', 'Deleted'] as const;
 export type TicketView = typeof TICKET_VIEWS[number];
 
 export const isOverdue = (t: Ticket) => !!t.dueAt && isOpen(t.status) && t.dueAt.getTime() < Date.now();
 
 export function inView(t: Ticket, view: TicketView): boolean {
+  // Deleted tickets only show in Deleted, until they're restored (R1.6).
+  if (view === 'Deleted') return !!t.deleted;
+  if (t.deleted) return false;
   switch (view) {
     case 'My open': return t.assignee === ME && isOpen(t.status);
     case 'All open': return isOpen(t.status);
@@ -402,3 +443,76 @@ export const nowLabel = () => new Date().toLocaleTimeString('en-GB', { hour: '2-
 /** The number the next ticket gets, e.g. "TKT-1043". */
 export const nextTicketId = (tickets: Ticket[]) =>
   `TKT-${Math.max(0, ...tickets.map((t) => Number(t.id.replace('TKT-', '')) || 0)) + 1}`;
+
+// --- Lifecycle -----------------------------------------------------------------
+
+/**
+ * Applies an edit. Entering a new status category restarts its timers (R1.5),
+ * and reopening a ticket clears "No action needed" (R1.6).
+ */
+export function applyPatch(t: Ticket, patch: Partial<Ticket>): Ticket {
+  const next = { ...t, ...patch };
+  if (patch.status && patch.status !== t.status) {
+    next.statusSince = patch.statusSince ?? new Date();
+    if (isOpen(patch.status)) next.noActionNeeded = false;
+  }
+  return next;
+}
+
+const sysEvent = (t: Ticket, action: string, value: string, at: string): TicketEvent =>
+  ({ kind: 'event', id: `e${t.id}${action}${value}${Math.random().toString(36).slice(2, 6)}`, by: SYSTEM, icon: 'status', action, value, at });
+
+/** What the system did when the timers ran, for notifications. */
+export type TimerChange = { ticket: Ticket; to: 'Solved' | 'Closed' };
+
+/**
+ * Runs the auto-solve and auto-close timers as of `now` (R1.5): tickets waiting
+ * on the customer solve after AUTO_SOLVE_DAYS without a reply; solved ones close
+ * after AUTO_CLOSE_DAYS. A ticket that solves here starts its close timer at once.
+ */
+export function runTimers(tickets: Ticket[], now: Date): { tickets: Ticket[]; changes: TimerChange[] } {
+  const changes: TimerChange[] = [];
+  const at = shortDate(now);
+  const next = tickets.map((t) => {
+    if (t.deleted) return t;
+    let x = t;
+    const solve = autoSolveOn(x);
+    if (solve && solve <= now) {
+      x = { ...x, status: 'Solved', statusName: undefined, statusSince: solve,
+        activity: [...x.activity, sysEvent(x, `solved this ticket after ${AUTO_SOLVE_DAYS} days without a reply`, '', at)] };
+      changes.push({ ticket: x, to: 'Solved' });
+    }
+    const close = autoCloseOn(x);
+    if (close && close <= now) {
+      x = { ...x, status: 'Closed', statusName: undefined, statusSince: close,
+        activity: [...x.activity, sysEvent(x, 'changed status to', 'Closed', at)] };
+      changes.push({ ticket: x, to: 'Closed' });
+    }
+    return x;
+  });
+  return { tickets: next, changes };
+}
+
+// --- Notifications (R1.7) ------------------------------------------------------
+
+export interface TicketNotification {
+  id: string;
+  ticketId: string;
+  /** Who did it; the system for timers and customer replies. */
+  by: string;
+  /** "assigned #1041 to you", without the actor. */
+  text: string;
+  at: string;
+  read: boolean;
+}
+
+/** People who hear about a ticket: its assignee and followers. */
+export const watchersOf = (t: Ticket) => [...new Set([t.assignee, ...t.followers].filter(Boolean) as string[])];
+
+export function sampleNotifications(): TicketNotification[] {
+  return [
+    { id: 'n1', ticketId: 'TKT-1039', by: 'Jeff He', text: 'commented on #1039: “Warehouse says it left yesterday, tracking to follow.”', at: '01:04', read: false },
+    { id: 'n2', ticketId: 'TKT-1039', by: SYSTEM, text: '#1039 is past its due date', at: '00:00', read: false },
+    { id: 'n3', ticketId: 'TKT-1041', by: 'Chloe Huang', text: 'assigned #1041 to you', at: 'Yesterday', read: true },
+  ];
+}

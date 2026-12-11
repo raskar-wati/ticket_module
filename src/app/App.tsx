@@ -21,7 +21,7 @@ import { VoipCallDetail } from './components/VoipCallDetail';
 import { VoipContactInfo } from './components/VoipContactInfo';
 import { VOIP_CALLS } from './data/voipCalls';
 import { ConversationLink, ConversationTickets, NewTicketForm, QuickCreateTicket, TicketsView, contactsOf, ticketFromForm } from './components/TicketsView';
-import { EventIcon, STATUS_OPTIONS, TICKET_VIEWS, Ticket, TicketView, inView, isOpen, nextTicketId, nowLabel, sampleTickets } from './data/tickets';
+import { EventIcon, STATUS_OPTIONS, SYSTEM, TICKET_VIEWS, Ticket, TicketNotification, TicketView, applyPatch, inView, isOpen, nextTicketId, nowLabel, runTimers, sampleNotifications, sampleTickets, watchersOf } from './data/tickets';
 import { ResolveConversationDialog } from './components/ResolveConversationDialog';
 import { Toaster, toast } from 'sonner';
 import { SimConsole } from './components/SimConsole';
@@ -313,7 +313,7 @@ function TeamInbox() {
   const [creating, setCreating] = useState<{ link?: ConversationLink } | null>(null);
   const openTicket = (t: Ticket) => {
     setInboxMode('tickets');
-    if (!inView(t, ticketView)) setTicketView('All open');
+    if (!inView(t, ticketView)) setTicketView(t.deleted ? 'Deleted' : 'All open');
     setSelectedTicketId(t.id);
   };
   const createTicket = (form: NewTicketForm) => {
@@ -395,8 +395,9 @@ function TeamInbox() {
   // A conversation's current ticket is its newest open one. Its assignee
   // follows the conversation's, replies sent while it's current go in its feed,
   // and what's done to it is written to the conversation's history (R2.6).
+  const live = (t: Ticket) => !t.deleted;
   const currentTicketOf = (conversationId: string) =>
-    tickets.find((t) => t.conversationId === conversationId && isOpen(t.status));
+    tickets.find((t) => live(t) && t.conversationId === conversationId && isOpen(t.status));
   const num = (t: Ticket) => t.id.replace('TKT-', '#');
   /** "Ivy Li changed status to Solved on ticket #1031" / "Ivy Li assigned ticket #1031 to Jeff He". */
   const logTicket = (t: Ticket, event: { action: string; value?: string }) => {
@@ -410,9 +411,42 @@ function TeamInbox() {
     ({ kind: 'event' as const, id: `e${Date.now()}${Math.random().toString(36).slice(2, 6)}`, by: ME, at: nowLabel(), icon, action, value });
   /** A tracked change to one ticket: its feed and, when linked, the conversation's history. */
   const patchTicket = (t: Ticket, patch: Partial<Ticket>, icon: EventIcon, action: string, value?: string, log = true) => {
-    setTickets((all) => all.map((x) => x.id !== t.id ? x : { ...x, ...patch, activity: [...x.activity, ticketEvent(icon, action, value)] }));
+    setTickets((all) => all.map((x) => x.id !== t.id ? x : { ...applyPatch(x, patch), activity: [...x.activity, ticketEvent(icon, action, value)] }));
     if (log) logTicket(t, { action, value });
   };
+
+  // --- Notifications (R1.7) ---------------------------------------------------
+  // The assignee and followers hear about changes others make; nobody is told
+  // about their own.
+  const [notifications, setNotifications] = useState<TicketNotification[]>(sampleNotifications);
+  const notify = (t: Ticket, by: string, text: string) => {
+    if (by === ME || !watchersOf(t).includes(ME)) return;
+    setNotifications((all) => [{ id: `n${Date.now()}${Math.random().toString(36).slice(2, 6)}`, ticketId: t.id, by, text, at: nowLabel(), read: false }, ...all]);
+  };
+
+  // --- Customer replies (R1.4) -------------------------------------------------
+  // A message from the customer goes in the feed of the conversation's open
+  // tickets; any waiting on the customer or the team go back to In progress.
+  const customerReplied = (conversationId: string, text: string, from: Ticket[] = tickets) => {
+    aiInbox.receiveMessage(conversationId, text);
+    const quote = `“${text.length > 80 ? `${text.slice(0, 80)}…` : text}”`;
+    const affected = from.filter((t) => live(t) && t.conversationId === conversationId && isOpen(t.status));
+    setTickets((all) => all.map((x) => {
+      if (!affected.some((a) => a.id === x.id)) return x;
+      const reply = { ...ticketEvent('reply', 'replied', quote), by: x.contactName };
+      if (x.status !== 'Waiting on customer' && x.status !== 'Waiting on team') return { ...x, activity: [...x.activity, reply] };
+      return {
+        ...applyPatch(x, { status: 'In progress', statusName: undefined }),
+        activity: [...x.activity, reply, { ...ticketEvent('status', 'changed status to', 'In progress'), by: SYSTEM }],
+      };
+    }));
+    affected.forEach((t) => {
+      const waiting = t.status === 'Waiting on customer' || t.status === 'Waiting on team';
+      notify(t, t.contactName, waiting ? `replied on ${num(t)}; it’s back In progress` : `replied on ${num(t)}`);
+      if (waiting) aiInbox.logEvent(conversationId, `Ticket ${num(t)} moved back to In progress after ${t.contactName} replied`);
+    });
+  };
+
   const solveTicket = (t: Ticket) => patchTicket(t, { status: 'Solved', statusName: undefined }, 'status', 'changed status to', 'Solved');
   const asAssignee = (name: string): Assignee =>
     (TEAMS as readonly string[]).includes(name) ? { kind: 'team', name } : { kind: 'teammate', name };
@@ -422,7 +456,7 @@ function TeamInbox() {
     if (to.kind === 'ai') return;
     const name = assigneeName(to);
     setTickets((all) => all.map((t) => (
-      t.conversationId === conversationId && t.followsConversation && isOpen(t.status) && t.assignee !== name
+      live(t) && t.conversationId === conversationId && t.followsConversation && isOpen(t.status) && t.assignee !== name
         ? { ...t, assignee: name, status: t.status === 'New' ? 'In progress' : t.status, activity: [...t.activity, ticketEvent('assignee', 'assigned this ticket to', name)] }
         : t
     )));
@@ -437,7 +471,7 @@ function TeamInbox() {
   // Conversation status. Solving one with open tickets asks whether to solve them too (R2.5).
   const [resolving, setResolving] = useState<string | null>(null);
   const setConversationStatus = (conversationId: string, value: string) => {
-    const open = tickets.filter((t) => t.conversationId === conversationId && isOpen(t.status));
+    const open = tickets.filter((t) => live(t) && t.conversationId === conversationId && isOpen(t.status));
     if (value === 'Solved' && open.length > 0) { setResolving(conversationId); return; }
     setConvStatus((s) => ({ ...s, [conversationId]: value }));
     aiInbox.logEvent(conversationId, `${ME} changed the conversation status to ${value}`);
@@ -518,6 +552,7 @@ function TeamInbox() {
   // Each use case starts from the seeded data, so the order they're shown in
   // doesn't matter. Lookups use the seeds, not state, for the same reason.
   const [simOpen, setSimOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [simCase, setSimCase] = useState(-1);
   const seedTicket = (id: string) => sampleTickets().find((t) => t.id === id)!;
   const seedConversation = (id: string) => [boutiqueStart(), ...seedOthers()].find((c) => c.id === id)!;
@@ -526,6 +561,7 @@ function TeamInbox() {
       toast.dismiss();
       aiInbox.reset();
       setTickets(sampleTickets());
+      setNotifications(sampleNotifications());
       setConvStatus({});
       setCreating(null);
       setResolving(null);
@@ -559,6 +595,21 @@ function TeamInbox() {
       setTickets((all) => all.map((x) => x.id !== t.id ? x : { ...x, activity: [...x.activity, ticketEvent('reply', 'replied', `“${text}”`)] }));
     },
     solveConversation: (id) => setResolving(id),
+    customerReplies: (conversationId, text) => customerReplied(conversationId, text, sampleTickets()),
+    advanceDays: (days) => {
+      // From the seeds, as the other steps are.
+      const now = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+      const { tickets: next, changes } = runTimers(sampleTickets(), now);
+      setTickets(next);
+      changes.forEach(({ ticket: t, to }) => {
+        notify(t, SYSTEM, to === 'Solved' ? `${num(t)} solved itself after no reply from ${t.contactName}` : `${num(t)} closed`);
+        if (t.conversationId) aiInbox.logEvent(t.conversationId, to === 'Solved' ? `Ticket ${num(t)} was solved automatically` : `Ticket ${num(t)} was closed automatically`);
+      });
+    },
+    deleteTicket: (id) => setTickets((all) => all.map((t) => (t.id !== id ? t : {
+      ...t, deleted: { by: ME, at: new Date() }, activity: [...t.activity, ticketEvent('deleted', 'deleted this ticket')],
+    }))),
+    openNotifications: () => setNotificationsOpen(true),
   };
   const runCase = (i: number) => {
     setSimCase(i);
@@ -570,7 +621,19 @@ function TeamInbox() {
     <div className="flex flex-col h-screen bg-[#f5f6fa] overflow-hidden">
       <SimConsole open={simOpen} onOpenChange={setSimOpen} active={simCase} onRun={runCase} onReset={() => { setSimCase(-1); sim.reset(); }} />
       {/* App shell: global header, product rail, then the module in a card */}
-      <TopNavigation />
+      <TopNavigation
+        notifications={notifications}
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+        ticketOf={(id) => tickets.find((t) => t.id === id)}
+        onOpenTicket={(id) => {
+          const t = tickets.find((x) => x.id === id);
+          setNotifications((all) => all.map((n) => (n.ticketId === id ? { ...n, read: true } : n)));
+          setNotificationsOpen(false);
+          if (t) { setSelectedView('home'); setPage('handoff'); openTicket(t); }
+        }}
+        onMarkAllRead={() => setNotifications((all) => all.map((n) => ({ ...n, read: true })))}
+      />
       <div className="flex flex-1 min-h-0">
       <SideNavigation
         active={selectedView === 'settings' ? 'settings' : 'inbox'}
@@ -711,7 +774,7 @@ function TeamInbox() {
                   attributeList={handoffPage ? aiConversation?.fields : undefined}
                   {...(handoffPage && aiConversation ? (() => {
                     const current = currentTicketOf(aiConversation.id);
-                    const others = tickets.filter((t) => t.contactId === aiConversation.id && isOpen(t.status) && t.id !== current?.id);
+                    const others = tickets.filter((t) => live(t) && t.contactId === aiConversation.id && isOpen(t.status) && t.id !== current?.id);
                     return {
                       ticketCount: others.length + (current ? 1 : 0),
                       onNewTicket: () => setCreating({ link: linkFor(aiConversation) }),
@@ -791,7 +854,7 @@ function TeamInbox() {
       )}
       {resolving && (
         <ResolveConversationDialog
-          tickets={tickets.filter((t) => t.conversationId === resolving && isOpen(t.status))}
+          tickets={tickets.filter((t) => live(t) && t.conversationId === resolving && isOpen(t.status))}
           onSolve={(ids) => solveConversation(resolving, ids)}
           onCancel={() => setResolving(null)}
         />

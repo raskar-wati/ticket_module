@@ -470,8 +470,10 @@ export function Sidebar({
           <div className="px-4 py-3">
             <div className="space-y-1">
               {ticketViews.map((view) => (
+                <React.Fragment key={view.name}>
+                {/* Deleted tickets sit apart from the working views (R1.6). */}
+                {view.name === 'Deleted' && <div className="my-2 h-px bg-gray-200" />}
                 <button
-                  key={view.name}
                   onClick={() => onTicketViewChange?.(view.name)}
                   className={`w-full flex items-center justify-between p-2 rounded-md text-xs transition-colors ${
                     selectedTicketView === view.name
@@ -484,6 +486,7 @@ export function Sidebar({
                     {view.count.toString().padStart(2, '0')}
                   </Badge>
                 </button>
+                </React.Fragment>
               ))}
             </div>
           </div>

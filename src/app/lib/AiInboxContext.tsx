@@ -189,6 +189,8 @@ interface AiInboxValue {
   takeOver: (id: string) => void;
   sendReply: (id: string, text: string) => void;
   sendNote: (id: string, text: string) => void;
+  /** A message from the customer arrives (for the demo). */
+  receiveMessage: (id: string, text: string) => void;
   assign: (id: string, to: Assignee) => void;
   /** A line in the conversation history, e.g. a ticket created from it (PRD R2.6). */
   logEvent: (id: string, text: string) => void;
@@ -272,6 +274,13 @@ export function AiInboxProvider({ children }: React.PropsWithChildren) {
     update(id, (c) => append(c, { kind: 'note', id: nextId('note'), text, at: stamp(c), by: ME }));
   }, [update]);
 
+  const receiveMessage = useCallback((id: string, text: string) => {
+    update(id, (c) => {
+      const at = stamp(c);
+      return append(c, { kind: 'message', id: nextId('m'), from: 'customer', text, at }, at);
+    });
+  }, [update]);
+
   const logEvent = useCallback((id: string, text: string) => {
     update(id, (c) => append(c, { kind: 'event', id: nextId('e'), text, at: stamp(c) }));
   }, [update]);
@@ -353,9 +362,9 @@ export function AiInboxProvider({ children }: React.PropsWithChildren) {
 
   const value = useMemo<AiInboxValue>(() => ({
     conversations, selectedId, select, agentDisabled,
-    takeOver, sendReply, sendNote, assign, logEvent,
+    takeOver, sendReply, sendNote, receiveMessage, assign, logEvent,
     playJourney, showHandling, showHandedOver, showTakenOver, setAgentDisabled, reset,
-  }), [conversations, selectedId, select, agentDisabled, takeOver, sendReply, sendNote, assign, logEvent,
+  }), [conversations, selectedId, select, agentDisabled, takeOver, sendReply, sendNote, receiveMessage, assign, logEvent,
     playJourney, showHandling, showHandedOver, showTakenOver, setAgentDisabled, reset]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
