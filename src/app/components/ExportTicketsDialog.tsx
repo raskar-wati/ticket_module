@@ -124,9 +124,7 @@ export function ExportTicketsDialog({ open, onOpenChange, view, inView, inList }
               <RadioGroupItem value="view" /> All tickets in {view} ({inView.length})
             </label>
           </RadioGroup>
-        ) : (
-          <p className="text-[14px] text-[#1b1d1c]">{inView.length} {inView.length === 1 ? 'ticket' : 'tickets'} in {view}</p>
-        )}
+        ) : null}
 
         <div className="flex max-h-[min(440px,55vh)] flex-col gap-6 overflow-y-auto rounded-[12px] bg-[#f6f7f6] px-5 py-5">
           <ColumnGroup title="Ticket" columns={TICKET_COLUMNS} picked={picked} setPicked={setPicked} />
