@@ -149,11 +149,10 @@ function General() {
 function AddStatus({ category, onDone }: { category: TicketStatus; onDone: () => void }) {
   const c = useTicketConfig();
   const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
   const taken = c.statuses.some((s) => s.name.toLowerCase() === name.trim().toLowerCase());
   const add = () => {
     if (!name.trim() || taken) return;
-    update((x) => ({ ...x, statuses: [...x.statuses, { id: configId('s'), name: name.trim(), category, description: description.trim() || undefined, isDefault: false, enabled: true }] }));
+    update((x) => ({ ...x, statuses: [...x.statuses, { id: configId('s'), name: name.trim(), category, isDefault: false, enabled: true }] }));
     onDone();
   };
   const keys = (e: React.KeyboardEvent) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { e.stopPropagation(); onDone(); } };
@@ -161,7 +160,6 @@ function AddStatus({ category, onDone }: { category: TicketStatus; onDone: () =>
     <div className="flex flex-col gap-2 px-4 py-3">
       <div className="flex gap-2">
         <Input autoFocus placeholder="Status name" aria-label="Status name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={keys} className="h-8 w-[220px] bg-white text-[13px]" />
-        <Input placeholder="What it means, for your team" aria-label="Status description" value={description} onChange={(e) => setDescription(e.target.value)} onKeyDown={keys} className="h-8 flex-1 bg-white text-[13px]" />
       </div>
       <div className="flex items-center justify-end gap-2">
         {taken && <p className="mr-auto text-xs text-[var(--wati-text-error-default)]">That name is taken</p>}
@@ -194,8 +192,6 @@ function Statuses({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Tick
     setTickets((all) => all.map((t) => (t.statusName !== s.name ? t : { ...t, statusName: undefined, activity: [...t.activity, sysEvent('changed status to', fallback)] })));
     if (moved) showSuccessToast(`${moved} ${moved === 1 ? 'ticket' : 'tickets'} moved to ${fallback}`);
   };
-  const describe = (id: string, description: string) =>
-    update((x) => ({ ...x, statuses: x.statuses.map((s) => (s.id === id ? { ...s, description: description || undefined } : s)) }));
 
   return (
     <div className="flex flex-col gap-4">
@@ -220,9 +216,6 @@ function Statuses({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Tick
                       <InlineName value={s.name} label="Status name" onSave={(v) => rename(s.id, v)} />
                       {s.isDefault && custom && <span className="text-[12px] text-black/45">Default</span>}
                     </div>
-                    {!s.isDefault && (
-                      <InlineName value={s.description ?? ''} placeholder="Add a description" label="Status description" className="text-[12px] text-black/55" onSave={(v) => describe(s.id, v)} />
-                    )}
                   </div>
                   {!s.isDefault && <Switch checked={s.enabled} onCheckedChange={(v) => toggle(s.id, v)} aria-label={`${s.name} on`} />}
                 </div>
