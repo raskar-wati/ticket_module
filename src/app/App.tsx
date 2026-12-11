@@ -5,7 +5,6 @@ import { Sidebar } from './components/Sidebar';
 import { ChatList } from './components/ChatList';
 import { ContactInfo } from './components/ContactInfo';
 import { ChatInterface } from './components/ChatInterface';
-import { Settings } from './components/Settings';
 import { TicketSettingsSection, useTicketConfig } from './components/TicketSettings';
 import { InboxSettingsModal, InboxSettingsTab } from './components/InboxSettingsModal';
 import { DateFilter, DateRange } from './components/DateFilter';
@@ -658,16 +657,17 @@ function TeamInbox() {
       />
       <div className="flex flex-1 min-h-0">
       <SideNavigation
-        active={selectedView === 'settings' ? 'settings' : 'inbox'}
+        active={inboxSettingsOpen ? 'settings' : 'inbox'}
         onNavigate={(m) => {
-          if (m === 'settings') setSelectedView('settings');
+          // Settings is the Team Inbox settings modal, same as the sidebar's Settings.
+          if (m === 'settings') { setInboxSettingsTab(inboxMode === 'tickets' ? 'tickets' : 'chat'); setInboxSettingsOpen(true); }
           // This branch demos the AI handoff inbox only; the Team Inbox and
           // Analytics nudge pages belong to another requirement.
           if (m === 'inbox') { setSelectedView('home'); setPage('handoff'); }
         }}
       />
       <div className="flex flex-1 min-w-0 mr-[8px] bg-white border border-b-0 border-[#e7e9e8] rounded-t-[8px] overflow-hidden">
-      {page === 'analytics' && selectedView !== 'settings' ? (
+      {page === 'analytics' ? (
         <WhatsAppCallsAnalytics />
       ) : (
       <>
@@ -696,9 +696,7 @@ function TeamInbox() {
       <div className="flex flex-col flex-1 min-w-0">
 
         {/* Content Area */}
-        {selectedView === 'settings' ? (
-          <Settings onClose={() => setSelectedView('home')} />
-        ) : inboxMode === 'tickets' ? (
+        {inboxMode === 'tickets' ? (
           <TicketsView
             tickets={tickets}
             listTickets={viewTickets}
