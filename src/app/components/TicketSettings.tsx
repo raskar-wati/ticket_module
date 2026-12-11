@@ -335,7 +335,7 @@ function Categories({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ti
 // --- Fields and tags (R9.2, R9.3, R9.7) --------------------------------------------
 
 const BUILT_IN_TYPE: Record<(typeof BUILT_IN_REQUIRABLE)[number], string> = {
-  Title: 'Text', Category: 'Category', Assignee: 'Member or team', Priority: 'Drop-down', 'Ticket tags': 'Tags',
+  Title: 'Text', Category: 'Drop-down', Assignee: 'Drop-down', Priority: 'Drop-down', 'Ticket tags': 'Multi-select',
 };
 
 function AddFieldDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -410,7 +410,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
     ...BUILT_IN_REQUIRABLE.map((a) => ({ key: a, label: a, type: BUILT_IN_TYPE[a] })),
     ...c.fields.map((f) => ({ key: f.id, label: f.label, type: FIELD_TYPE_LABEL[f.type], field: f })),
   ];
-  const COLS = 'grid grid-cols-[minmax(0,1fr)_96px_96px_56px] items-center gap-2';
+  const COLS = 'grid grid-cols-[minmax(0,1fr)_120px_96px_96px_56px] items-center gap-2';
 
   return (
     <div className="flex flex-col gap-5">
@@ -419,6 +419,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
         <div className={LIST}>
           <div className={`${COLS} px-4 py-2 text-[12px] text-black/45`}>
             <span>Field</span>
+            <span>Format</span>
             <span className="text-center">Required to create</span>
             <span className="text-center">Required to solve</span>
             <span className="text-right">On</span>
@@ -429,10 +430,8 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
               <div key={r.key} className={`${COLS} min-h-[44px] px-4 py-2 ${on ? '' : 'opacity-50'}`}>
                 <div className="min-w-0 text-[13px] text-[#1b1d1c]">
                   {r.field ? <InlineName value={r.label} label="Field name" onSave={(v) => renameField(r.key, r.label, v)} /> : <span>{r.label}</span>}
-                  <p className="truncate text-[12px] text-black/45">
-                    {r.field ? r.type : `${r.type} · built-in`}{r.field?.options.length ? ` · ${r.field.options.join(', ')}` : ''}
-                  </p>
                 </div>
+                <span className="truncate text-[13px] text-[#505451]">{r.type}</span>
                 {(['requiredToCreate', 'requiredToSolve'] as const).map((list) => (
                   <span key={list} className="flex justify-center">
                     <Checkbox
@@ -440,7 +439,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
                       disabled={!on}
                       onCheckedChange={(v) => flip(list, r.label, v === true)}
                       aria-label={`${r.label} ${list === 'requiredToCreate' ? 'required to create' : 'required to solve'}`}
-                      className="bg-white"
+                      className="border-[#a3a8a5] bg-white data-[state=checked]:border-[#23a455]"
                     />
                   </span>
                 ))}
