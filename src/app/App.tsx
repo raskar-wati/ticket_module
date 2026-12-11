@@ -5,8 +5,9 @@ import { Sidebar } from './components/Sidebar';
 import { ChatList } from './components/ChatList';
 import { ContactInfo } from './components/ContactInfo';
 import { ChatInterface } from './components/ChatInterface';
-import { Settings, SettingsSection } from './components/Settings';
-import { useTicketConfig } from './components/TicketSettings';
+import { Settings } from './components/Settings';
+import { TicketSettingsSection, useTicketConfig } from './components/TicketSettings';
+import { InboxSettingsModal, InboxSettingsTab } from './components/InboxSettingsModal';
 import { DateFilter, DateRange } from './components/DateFilter';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from './components/ui/resizable';
 import { CallWidget } from './components/CallWidget';
@@ -262,7 +263,10 @@ function TeamInbox() {
     closeAstraPage,
   } = useAstraAdoption();
   const [selectedView, setSelectedView] = useState<'home' | 'settings'>('home');
-  const [settingsSection, setSettingsSection] = useState<SettingsSection>('team-inbox-settings');
+  // Team Inbox settings modal, from Settings at the bottom of the inbox sidebar.
+  const [inboxSettingsOpen, setInboxSettingsOpen] = useState(false);
+  const [inboxSettingsTab, setInboxSettingsTab] = useState<InboxSettingsTab>('chat');
+  const [ticketSettingsSection, setTicketSettingsSection] = useState<TicketSettingsSection>('tickets-general');
   // Every screen re-reads Settings › Tickets when an admin changes it.
   useTicketConfig();
 
@@ -565,6 +569,7 @@ function TeamInbox() {
       toast.dismiss();
       aiInbox.reset();
       resetTicketConfig();
+      setInboxSettingsOpen(false);
       setTickets(sampleTickets());
       setNotifications(sampleNotifications());
       setConvStatus({});
@@ -615,7 +620,7 @@ function TeamInbox() {
       ...t, deleted: { by: ME, at: new Date() }, activity: [...t.activity, ticketEvent('deleted', 'deleted this ticket')],
     }))),
     openNotifications: () => setNotificationsOpen(true),
-    showSettings: (section) => { setSettingsSection(section); setSelectedView('settings'); },
+    showSettings: (section) => { setInboxSettingsTab('tickets'); setTicketSettingsSection(section); setInboxSettingsOpen(true); },
     configure: (fn) => setTicketConfig(fn),
   };
   const runCase = (i: number) => {
@@ -628,6 +633,16 @@ function TeamInbox() {
     <div className="flex flex-col h-screen bg-[#f5f6fa] overflow-hidden">
       <SimConsole open={simOpen} onOpenChange={setSimOpen} active={simCase} onRun={runCase} onReset={() => { setSimCase(-1); sim.reset(); }} />
       {/* App shell: global header, product rail, then the module in a card */}
+      <InboxSettingsModal
+        open={inboxSettingsOpen}
+        onOpenChange={setInboxSettingsOpen}
+        tab={inboxSettingsTab}
+        onTabChange={setInboxSettingsTab}
+        ticketSection={ticketSettingsSection}
+        onTicketSectionChange={setTicketSettingsSection}
+        tickets={tickets}
+        setTickets={setTickets}
+      />
       <TopNavigation
         notifications={notifications}
         open={notificationsOpen}
@@ -666,7 +681,7 @@ function TeamInbox() {
         chatCounts={chatCounts}
         customFilters={customFilters}
         onCustomFilterDelete={handleCustomFilterDelete}
-        onSettingsClick={() => { setSettingsSection(inboxMode === 'tickets' ? 'tickets-general' : 'team-inbox-settings'); setSelectedView('settings'); }}
+        onSettingsClick={() => { setInboxSettingsTab(inboxMode === 'tickets' ? 'tickets' : 'chat'); setInboxSettingsOpen(true); }}
         onOpenScorecardBuilder={() => setShowScorecardBuilder(true)}
         onOpenVoipDialer={() => { setVoipDialerNumber(''); setShowVoipDialer(true); }}
         extraFilters={handoffPage ? aiViewFilters : undefined}
@@ -682,13 +697,7 @@ function TeamInbox() {
 
         {/* Content Area */}
         {selectedView === 'settings' ? (
-          <Settings
-            onClose={() => setSelectedView('home')}
-            section={settingsSection}
-            onSectionChange={setSettingsSection}
-            tickets={tickets}
-            setTickets={setTickets}
-          />
+          <Settings onClose={() => setSelectedView('home')} />
         ) : inboxMode === 'tickets' ? (
           <TicketsView
             tickets={tickets}

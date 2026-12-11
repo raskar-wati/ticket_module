@@ -266,7 +266,7 @@ export const USE_CASES: UseCase[] = [
     group: 'Ticket settings',
     title: 'Auto-solve and auto-close timers',
     points: [
-      'Settings › Tickets › General. Waiting on customer solves after 3 days by default, or Off.',
+      'Team Inbox settings › Tickets › General. Waiting on customer solves after 3 days by default, or Off.',
       'Solved closes after 4 days; it can’t be turned off.',
       'A new number only applies to tickets that start counting afterwards.',
     ],
