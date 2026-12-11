@@ -3,7 +3,7 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis,
 } from 'recharts';
 import {
-  BarChart3, CalendarDays, ChevronDown, ChevronRight, Download, Filter, Inbox, Info, LineChart, MessageCircle, Phone, Sparkles, X,
+  CalendarDays, ChevronDown, ChevronRight, Download, Filter, Info, X,
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
@@ -16,6 +16,12 @@ import {
   solveRate, solvedIn, startOfDay, timeToSolve, unsolvedAt,
 } from '../data/ticketReports';
 import { TICKET_TAGS } from '../data/tickets';
+import iconInbox from '../../assets/analytics/inbox-analytics.svg';
+import iconWebchat from '../../assets/analytics/webchat.svg';
+import iconSales from '../../assets/analytics/sales.svg';
+import iconCalls from '../../assets/analytics/calls.svg';
+import iconChatbot from '../../assets/analytics/chatbot.svg';
+import iconCx from '../../assets/analytics/cx.svg';
 
 // Analytics (rail): the Dashboard navigation from "Design – Inbox analytics",
 // with Tickets added as the fourth page under Inbox Analytics. Only Tickets is
@@ -25,21 +31,21 @@ import { TICKET_TAGS } from '../data/tickets';
 // --- Navigation ---------------------------------------------------------------------
 
 type NavItem = { id: string; label: string; pill?: 'New' | 'Beta' };
-const NAV: { id: string; label: string; icon: typeof Inbox; pill?: 'New' | 'Beta'; children?: NavItem[] }[] = [
+const NAV: { id: string; label: string; icon: string; pill?: 'New' | 'Beta'; children?: NavItem[] }[] = [
   {
-    id: 'inbox', label: 'Inbox Analytics', icon: Inbox, children: [
+    id: 'inbox', label: 'Inbox Analytics', icon: iconInbox, children: [
       { id: 'overview', label: 'Overview' },
       { id: 'operators', label: 'Operator Performance' },
       { id: 'messages', label: 'Message Insights' },
       { id: 'tickets', label: 'Tickets', pill: 'New' },
     ],
   },
-  { id: 'webchat', label: 'WebChat Insights', icon: MessageCircle, pill: 'New' },
-  { id: 'sales', label: 'Sales', icon: LineChart },
-  { id: 'calls', label: 'WhatsApp Calls Analytics', icon: Phone },
-  { id: 'chatbot', label: 'Chatbot Analytics', icon: BarChart3, pill: 'Beta' },
+  { id: 'webchat', label: 'WebChat Insights', icon: iconWebchat, pill: 'New' },
+  { id: 'sales', label: 'Sales', icon: iconSales },
+  { id: 'calls', label: 'WhatsApp Calls Analytics', icon: iconCalls },
+  { id: 'chatbot', label: 'Chatbot Analytics', icon: iconChatbot, pill: 'Beta' },
   {
-    id: 'cx', label: 'CX Intelligence', icon: Sparkles, children: [
+    id: 'cx', label: 'CX Intelligence', icon: iconCx, children: [
       { id: 'cx-dashboard', label: 'Dashboard' },
       { id: 'topics', label: 'Topic Insights', pill: 'New' },
       { id: 'cx-operators', label: 'Operator Insights', pill: 'New' },
@@ -61,7 +67,7 @@ function DashboardNav({ page, onPage }: { page: string; onPage: (id: string) => 
           <div key={n.id}>
             <button type="button" onClick={() => !n.children && onPage(n.id)}
               className={`flex w-full items-center gap-[10px] rounded-[6px] px-[6px] py-[7px] text-left text-[14px] font-medium text-[#1b1d1c] ${n.children ? 'cursor-default' : page === n.id ? 'bg-[#e7e9e8]' : 'hover:bg-[#f6f7f6]'}`}>
-              <n.icon className="size-[18px] shrink-0 text-[#353735]" strokeWidth={1.5} />
+              <img src={n.icon} alt="" className="size-[18px] shrink-0" />
               <span className="min-w-0 leading-[17px]">{n.label}</span>
               {n.pill && <Pill>{n.pill}</Pill>}
             </button>
