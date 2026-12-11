@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronsUpDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Download, Check, ChevronDown, ChevronsUpDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { showSuccessToast } from './HarmonyToast';
@@ -15,6 +15,7 @@ import { ChatBubble } from './ChatBubble';
 import { ChatComposer } from './ChatComposer';
 import { AssigneeList } from './AssigneeMenu';
 import { FilterDialog } from './FilterDialog';
+import { ExportTicketsDialog } from './ExportTicketsDialog';
 import { AstraLogo } from './AstraLogo';
 import { AI_AGENTS, ME, TEAMS, TEAMMATES, Assignee } from '../lib/aiInbox';
 import {
@@ -171,6 +172,8 @@ function TicketRow({ ticket, selected, onClick }: { ticket: Ticket; selected: bo
   );
 }
 
+const LIST_ICON = 'h-8 w-8 p-0 text-[#505451] hover:text-[#1b1d1c]';
+
 function TicketList({
   tickets, title, selectedId, onSelect, onToggleSidebar, onNew,
 }: {
@@ -187,6 +190,7 @@ function TicketList({
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState<Segment[]>([]);
   const [oldestFirst, setOldestFirst] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const filtering = filters.some((f) => f.operation);
   const q = query.trim().toLowerCase();
   const matched = tickets
@@ -225,13 +229,16 @@ function TicketList({
               </div>
             </div>
             <div className="flex items-center">
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setSearching(true)} aria-label="Search tickets">
-                <Search className="w-4 h-4" />
+              {/* Search, filter and export share one look; New ticket keeps the green plus */}
+              <Button variant="ghost" size="sm" className={LIST_ICON} onClick={() => setSearching(true)} aria-label="Search tickets" title="Search">
+                <Search className="size-4" />
               </Button>
-              {/* Same filter button and dot as the WhatsApp view */}
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-gray-500 relative" onClick={() => setFilterOpen(true)} aria-label="Filter tickets">
-                <Filter className="w-4 h-4" />
-                {filtering && <div className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full" />}
+              <Button variant="ghost" size="sm" className={`${LIST_ICON} relative`} onClick={() => setFilterOpen(true)} aria-label="Filter tickets" title="Filter">
+                <Filter className="size-4" />
+                {filtering && <div className="absolute top-[5px] right-[5px] size-[6px] bg-red-500 rounded-full" />}
+              </Button>
+              <Button variant="ghost" size="sm" className={LIST_ICON} onClick={() => setExporting(true)} aria-label="Export tickets" title="Export">
+                <Download className="size-4" />
               </Button>
               {/* Same plus as the conversation list's new chat */}
               <button
@@ -280,6 +287,7 @@ function TicketList({
           oldFirstLabel="Show old tickets first"
           allowSave={false}
         />
+        <ExportTicketsDialog open={exporting} onOpenChange={setExporting} view={title} inView={tickets} inList={shown} />
         {shown.length === 0 && (
           <div className="flex items-center justify-center h-32 text-sm text-gray-500">{chip === 'Urgent' ? 'No urgent tickets' : 'No tickets'}</div>
         )}
