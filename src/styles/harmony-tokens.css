@@ -1,0 +1,330 @@
+/* ──────────────────────────────────────────────────────────────────
+   WATI Harmony Design System — canonical CSS tokens
+   Source of truth: guidelines.md (Harmony spec) + Figma /Color-Palette,
+   /Typescale, /Number-Scale, /Elevation pages.
+   Token names match guidelines.md verbatim. Do not redefine.
+   ────────────────────────────────────────────────────────────────── */
+
+/* Inter — self-hosted variable font (opsz + wght axes) */
+@font-face {
+  font-family: 'Inter';
+  src: url('./fonts/Inter-VariableFont_opsz_wght.ttf') format('truetype-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ════════════════════════════════════════════════════════════════
+     LAYER 1 — PRIMITIVES (raw values from Figma color scheme)
+     Use these only inside Layer 2 token definitions.
+     ════════════════════════════════════════════════════════════════ */
+
+  /* Greens — primary brand */
+  --primary-100: #ebf7f0;  /* Nyanza */
+  --primary-200: #a4ebbe;  /* Celadon */
+  --primary-300: #64de92;  /* Emerald */
+  --primary-400: #2bc666;  /* Emerald (fill) */
+  --primary-500: #23a455;  /* Pigment Green — DEFAULT */
+  --primary-600: #1f934c;  /* Sea Green */
+  --primary-700: #1d8242;  /* Sea Green (dark) */
+  --primary-800: #176937;
+  --primary-900: #105029;  /* Cal Poly Green */
+
+  /* Greyscale */
+  --grey-0:   #ffffff;
+  --grey-50:  #f6f7f6;
+  --grey-100: #e7e9e8;
+  --grey-200: #ced0ce;
+  --grey-300: #b7b9b7;
+  --grey-400: #9ca19d;
+  --grey-500: #848a86;
+  --grey-600: #686e6a;
+  --grey-700: #505451;
+  --grey-800: #353735;
+  --grey-900: #1b1d1c;
+  --black:    #000000;
+  --white:    #ffffff;
+
+  /* Semantic primitives */
+  --error-10:  #feeeeb;
+  --error-20:  #ffd1cc;
+  --error-50:  #f9644d;
+  --error-100: #ec3244;   /* Harmony spec base — was #d82307 in legacy */
+
+  --warning-10:  #fff7eb;
+  --warning-20:  #fedeae;
+  --warning-50:  #fec672;
+  --warning-100: #eb991f; /* Harmony spec base — was #fda521 in legacy */
+
+  --success-100: #186d38; /* Harmony success base */
+  --success-10:  #ebf7f0;
+
+  --info-light: #4891ea;  /* link/50 — used for links only */
+  --info-dark:  #1b74e3;  /* link/100 — used for links only */
+
+  /* Marketing brand accents (Figma /Color-Palette/Color-Scheme) */
+  --green-dark-brand:  #00e785;
+  --green-light-brand: #cafde8;
+  --blue-dark-brand:   #4fc3ff;
+  --blue-light-brand:  #e3f5ff;
+  --yellow-dark-brand: #ffe96e;
+  --yellow-light-brand:#fff6da;
+  --pink-dark-brand:   #f9b4ff;
+  --pink-light-brand:  #fdecff;
+
+  /* ════════════════════════════════════════════════════════════════
+     LAYER 2 — HARMONY SEMANTIC TOKENS  (use these in components)
+     ════════════════════════════════════════════════════════════════ */
+
+  /* ── Surfaces ── */
+  --wati-surface-default:          #ffffff;
+  --wati-surface-subtle:           #f6f7f6;
+  --wati-surface-disabled:         #ced0ce;
+  --wati-surface-hover:            #e7e9e8;
+  --wati-surface-primary-default:  #23a455;
+  --wati-surface-primary-subtle:   #ebf7f0;
+  --wati-surface-primary-hover:    #2bc666;
+  --wati-surface-primary-dark:     #1d8242;
+  --wati-surface-error-default:    #ec3244;
+  --wati-surface-error-subtle:     #feeeeb;
+  --wati-surface-warning-default:  #eb991f;
+  --wati-surface-warning-subtle:   #fff7eb;
+  --wati-surface-success-default:  #186d38;
+  --wati-surface-success-subtle:   #ebf7f0;
+
+  /* ── Text ── */
+  --wati-text-title:             #1b1d1c;
+  --wati-text-body:              #353735;
+  --wati-text-subtitle:          #505451;
+  --wati-text-caption:           #848a86;
+  --wati-text-negative:          #ffffff;
+  --wati-text-disabled:          #9ca19d;
+  --wati-text-placeholder:       #b7b9b7;
+  --wati-text-primary-default:   #23a455;
+  --wati-text-error-default:     #ec3244;
+  --wati-text-warning-default:   #eb991f;
+  --wati-text-success-default:   #186d38;
+
+  /* ── Borders ── */
+  --wati-border-default:           #e7e9e8;
+  --wati-border-disabled:          #ced0ce;
+  --wati-border-hover:             #9ca19d;
+  --wati-border-primary-default:   #23a455;
+  --wati-border-error-default:     #ec3244;
+  --wati-border-success-default:   #1f934c;
+
+  /* ── Icons ── */
+  --wati-icons-dark:      #353735;
+  --wati-icons-light:     #505451;
+  --wati-icons-subtle:    #848a86;
+  --wati-icons-disabled:  #ced0ce;
+  --wati-icons-negative:  #ffffff;  /* derived — referenced in Button spec but not in Icon table */
+
+  /* ════════════════════════════════════════════════════════════════
+     TYPOGRAPHY
+     ════════════════════════════════════════════════════════════════ */
+
+  --wati-font-inter: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --wati-font-size-xs:  12px;  /* helper / caption */
+  --wati-font-size-sm:  14px;  /* body, inputs, buttons (base) */
+  --wati-font-size-l:   16px;  /* h4 / base body */
+  --wati-font-size-lg:  18px;  /* subheading */
+  --wati-font-size-xl:  20px;  /* h3 */
+  --wati-font-size-2xl: 24px;  /* h2 */
+  --wati-font-size-3xl: 32px;  /* h1 */
+
+  --wati-font-weight-normal:    400;
+  --wati-font-weight-medium:    500;
+  --wati-font-weight-semibold:  600;
+  --wati-font-weight-bold:      700;
+  /* Note: Harmony does not define extra-bold (800). */
+
+  --wati-line-height-xs:   16px;  /* captions, badges */
+  --wati-line-height-sm:   20px;  /* body (with 14px) */
+  --wati-line-height-md:   22px;  /* lg buttons */
+  --wati-line-height-lg:   24px;  /* h3 (with 20px) */
+  --wati-line-height-xl:   28px;  /* h2 (with 24px) */
+  --wati-line-height-2xl:  32px;  /* h1, display */
+
+  /* ════════════════════════════════════════════════════════════════
+     SPACING — primitive scale (from Figma /Number-Scale)
+     ════════════════════════════════════════════════════════════════ */
+
+  --spacing-0:   0px;
+  --spacing-1:   4px;
+  --spacing-2:   8px;
+  --spacing-3:   12px;
+  --spacing-4:   16px;
+  --spacing-5:   20px;
+  --spacing-6:   24px;
+  --spacing-7:   28px;
+  --spacing-8:   32px;
+  --spacing-9:   36px;
+  --spacing-10:  40px;
+  --spacing-11:  44px;
+  --spacing-12:  48px;
+  --spacing-13:  52px;
+  --spacing-14:  56px;
+
+  /* T-shirt aliases (Figma /Number-Scale labels) */
+  --spacing-3xs:  2px;
+  --spacing-2xs:  4px;
+  --spacing-xs:   6px;
+  --spacing-s:    8px;
+  --spacing-m:    12px;
+  --spacing-base: 14px;
+  --spacing-l:    16px;
+  --spacing-xl:   20px;
+  --spacing-2xl:  24px;
+  --spacing-3xl:  32px;
+  --spacing-4xl:  40px;
+
+  /* Semantic aliases (Harmony spec — for component use) */
+  --spacing-field-gap:    6px;   /* label → input */
+  --spacing-section-gap:  20px;  /* form sections */
+  --spacing-card-x:       40px;  /* card horizontal padding */
+  --spacing-card-top:     40px;
+  --spacing-card-bottom:  32px;
+  --spacing-header-x:     24px;
+  --spacing-header-y:     12px;
+
+  /* ════════════════════════════════════════════════════════════════
+     RADIUS  (Figma /Number-Scale/Radius: XS S M L XL Full)
+     ════════════════════════════════════════════════════════════════ */
+
+  --radius-sm:   4px;   /* checkboxes (Harmony spec) */
+  --radius-lg:   8px;   /* inputs, sm/md buttons, chips */
+  --radius-xl:   12px;  /* small cards, modals, lg buttons */
+  --radius-2xl:  16px;  /* medium cards */
+  --radius-3xl:  20px;  /* large cards */
+  --radius-full: 9999px;
+
+  /* Figma t-shirt aliases */
+  --radius-xs:   2px;
+  --radius-s:    4px;
+  --radius-m:    8px;
+  --radius-l:    12px;
+
+  /* ════════════════════════════════════════════════════════════════
+     ELEVATION  (Figma /Elevation primitives + Harmony semantic aliases)
+     ════════════════════════════════════════════════════════════════ */
+
+  /* Primitives */
+  --shadow-base: 0 1px 2px 0 rgba(27,29,28,0.05);
+  --shadow-sm:   0 1px 3px 0 rgba(27,29,28,0.10), 0 1px 2px -1px rgba(27,29,28,0.10);
+  --shadow-md:   0 4px 6px -1px rgba(27,29,28,0.10), 0 2px 4px -2px rgba(27,29,28,0.10);
+  --shadow-lg:   0 10px 15px -3px rgba(27,29,28,0.10), 0 4px 6px -4px rgba(27,29,28,0.10);
+  --shadow-xl:   0 20px 25px -5px rgba(27,29,28,0.10), 0 8px 10px -6px rgba(27,29,28,0.10);
+  --shadow-2xl:  0 25px 50px -12px rgba(27,29,28,0.25);
+
+  /* Semantic aliases (Harmony spec) */
+  --elevation-xs:   var(--shadow-base);  /* tooltips, badges */
+  --elevation-card: var(--shadow-sm);    /* cards, login surfaces */
+  --elevation-md:   var(--shadow-md);    /* dropdowns, popovers */
+  --elevation-lg:   var(--shadow-lg);    /* modals, dialogs */
+
+  /* ════════════════════════════════════════════════════════════════
+     MOTION  (Harmony spec)
+     ════════════════════════════════════════════════════════════════ */
+
+  --motion-duration-fast: 100ms;   /* toggle, checkbox */
+  --motion-duration-base: 150ms;   /* color, border, opacity */
+  --motion-duration-slow: 300ms;   /* modals, drawers */
+
+  --motion-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-easing-in-out:   cubic-bezier(0.42, 0, 0.58, 1);
+
+  --motion-transition-colors:
+      color var(--motion-duration-base) var(--motion-easing-standard),
+      background-color var(--motion-duration-base) var(--motion-easing-standard),
+      border-color var(--motion-duration-base) var(--motion-easing-standard);
+  --motion-transition-shadow:
+      box-shadow var(--motion-duration-base) var(--motion-easing-standard);
+  --motion-transition-transform:
+      transform var(--motion-duration-base) var(--motion-easing-in-out);
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   GLOBAL RESET — Inter as default app font
+   Per Harmony rule: apply font-family explicitly to every text element
+   in components. This base just covers raw HTML.
+   ────────────────────────────────────────────────────────────────── */
+
+html {
+  font-family: var(--wati-font-inter);
+  font-size: var(--wati-font-size-l);
+  color: var(--wati-text-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   LEGACY ALIASES — bridge for existing review pages.
+   New work should not use these. Will be removed once all pages are
+   migrated to Harmony tokens.
+   ────────────────────────────────────────────────────────────────── */
+
+:root {
+  --primary: var(--primary-500);
+  --error: var(--error-100);
+  --warning: var(--warning-100);
+  --success: var(--success-100);
+  --info: var(--info-dark);
+
+  --bg-page:        var(--wati-surface-default);
+  --bg-subtle:      var(--wati-surface-subtle);
+  --bg-muted:       var(--wati-surface-hover);
+  --bg-disabled:    var(--wati-surface-disabled);
+  --bg-inverse:     var(--grey-900);
+
+  --text-title:    var(--wati-text-title);
+  --text-body:     var(--wati-text-body);
+  --text-subtitle: var(--wati-text-subtitle);
+  --text-caption:  var(--wati-text-caption);
+  --text-disabled: var(--wati-text-disabled);
+  --text-on-primary: var(--wati-text-negative);
+  --text-link:     var(--info-dark);
+
+  --border-default: var(--wati-border-default);
+  --border-subtle:  var(--wati-border-default);
+  --border-strong:  var(--wati-border-hover);
+  --border-focus:   var(--wati-border-primary-default);
+
+  /* legacy spacing/radius/font names */
+  --space-3xs: var(--spacing-3xs);
+  --space-2xs: var(--spacing-2xs);
+  --space-xs:  var(--spacing-xs);
+  --space-s:   var(--spacing-s);
+  --space-m:   var(--spacing-m);
+  --space-base:var(--spacing-base);
+  --space-l:   var(--spacing-l);
+  --space-xl:  var(--spacing-xl);
+  --space-2xl: var(--spacing-2xl);
+  --space-3xl: var(--spacing-3xl);
+  --space-4xl: var(--spacing-4xl);
+
+  --font-sans:   var(--wati-font-inter);
+  --font-base-size: var(--wati-font-size-l);
+  --fs-microcopy: 10px;
+  --fs-label:    var(--wati-font-size-xs);
+  --fs-body:     var(--wati-font-size-sm);
+  --fs-base:     var(--wati-font-size-l);
+  --fs-h3:       var(--wati-font-size-xl);
+  --fs-h2:       var(--wati-font-size-2xl);
+  --fs-h1:       var(--wati-font-size-3xl);
+  --fs-display:  40px;
+
+  --fw-regular:    var(--wati-font-weight-normal);
+  --fw-medium:     var(--wati-font-weight-medium);
+  --fw-semibold:   var(--wati-font-weight-semibold);
+  --fw-bold:       var(--wati-font-weight-bold);
+  --fw-extrabold:  800;
+
+  --lh-tight: 1.0;
+  --lh-snug: 1.2;
+  --lh-normal: 1.4286;
+  --lh-body: 1.5;
+  --lh-loose: 1.7;
+}

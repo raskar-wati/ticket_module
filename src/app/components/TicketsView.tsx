@@ -1,0 +1,1446 @@
+import React, { useState } from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { ArrowUpRight, CalendarDays, ChevronDown, ChevronsUpDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, PanelLeft, PanelRight, Plus, Reply, Search, Ticket as Ticket_, UserRound, Users, X } from 'lucide-react';
+import { Button } from './ui/button';
+import { Calendar } from './ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from './ui/command';
+import NewMessageIconContainer from '../imports/NewMessageIconContainer';
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from './ui/select';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './ui/resizable';
+import { ChatBubble } from './ChatBubble';
+import { ChatComposer } from './ChatComposer';
+import { AssigneeList } from './AssigneeMenu';
+import { FilterDialog } from './FilterDialog';
+import { AstraLogo } from './AstraLogo';
+import { AI_AGENTS, ME, TEAMS, TEAMMATES, Assignee } from '../lib/aiInbox';
+import {
+  CATEGORIES, NUMBERS, blankFields, PRIORITY_COLOR, STATUS_OPTIONS, STATUS_STYLE, TICKET_PRIORITIES, TICKET_TAGS, statusName,
+  ActivityItem, EventIcon, isOpen, Ticket, TicketComment, TicketEvent, TicketPriority, TicketStatus, dueLabel, initials, isOverdue, nowLabel,
+} from '../data/tickets';
+
+// Tickets in the Team Inbox: the list, the ticket itself, and its properties,
+// in the same three resizable columns as conversations.
+
+const HEADER = 'h-[56px] shrink-0 flex items-center border-b border-[#e7e9e8]';
+
+// --- Small shared bits -----------------------------------------------------------
+
+export function StatusBadge({ status, name }: { status: TicketStatus; name?: string }) {
+  // Same shape as the conversation row's status label.
+  return (
+    <span className={`inline-flex items-center rounded px-2 py-0.5 text-[12px] leading-[16px] font-medium whitespace-nowrap ${STATUS_STYLE[status]}`}>
+      {name ?? status}
+    </span>
+  );
+}
+
+/**
+ * A ticket's status as one 16px glyph, for scanning a list: an empty dashed
+ * circle when new, half-filled in progress, a clock while waiting, and a check
+ * once solved (green) or closed (grey). The name shows on hover.
+ */
+export function StatusIcon({ status, label = status, className = 'size-4' }: { status: TicketStatus; label?: string; className?: string }) {
+  const svg = (children: React.ReactNode) => (
+    <svg viewBox="0 0 16 16" fill="none" className={`shrink-0 ${className}`} role="img" aria-label={label}>
+      <title>{label}</title>
+      {children}
+    </svg>
+  );
+  switch (status) {
+    case 'New':
+      return svg(<circle cx="8" cy="8" r="6.25" stroke="var(--info-dark)" strokeWidth="1.5" strokeDasharray="2.6 2" />);
+    case 'In progress':
+      return svg(<>
+        <circle cx="8" cy="8" r="6.25" stroke="var(--wati-surface-warning-default)" strokeWidth="1.5" />
+        <path d="M8 4a4 4 0 0 1 0 8z" fill="var(--wati-surface-warning-default)" />
+      </>);
+    case 'Waiting on customer':
+    case 'Waiting on team':
+      return svg(<>
+        <circle cx="8" cy="8" r="6.25" stroke="var(--grey-600)" strokeWidth="1.5" />
+        <path d="M8 5v3.2l2 1.3" stroke="var(--grey-600)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </>);
+    case 'Solved':
+    case 'Closed': {
+      const fill = status === 'Solved' ? 'var(--wati-surface-success-default)' : 'var(--grey-400)';
+      return svg(<>
+        <circle cx="8" cy="8" r="7" fill={fill} />
+        <path d="M5.2 8.2l1.9 1.9 3.7-3.9" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </>);
+    }
+  }
+}
+
+function PriorityMark({ priority, withLabel = false }: { priority: TicketPriority; withLabel?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-[6px] text-[12px] text-[#505451]" title={`${priority} priority`}>
+      <span className="size-[8px] rounded-full shrink-0" style={{ backgroundColor: PRIORITY_COLOR[priority] }} />
+      {withLabel && priority}
+    </span>
+  );
+}
+
+function Avatar({ name, size = 20 }: { name: string; size?: number }) {
+  return (
+    <span
+      title={name}
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--grey-100)] text-[10px] font-semibold text-[var(--grey-800)]"
+      style={{ width: size, height: size }}
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+/**
+ * Who a ticket is assigned to, in a fixed 20px slot that's never empty:
+ * initials for a teammate, the team icon for a team, the Astra mark for an
+ * AI agent, and a dashed circle when nobody has it yet.
+ */
+function AssigneeAvatar({ name }: { name: string | null }) {
+  const base = 'inline-flex size-[20px] shrink-0 items-center justify-center rounded-full';
+  if (!name) {
+    return (
+      <span title="Unassigned" aria-label="Unassigned" className={`${base} border border-dashed border-[var(--grey-400)] text-[var(--grey-400)]`}>
+        <UserRound className="size-[11px]" />
+      </span>
+    );
+  }
+  if (Object.values(AI_AGENTS).some((a) => a.name === name)) {
+    return <span title={name} className={`${base} bg-[var(--grey-50)]`}><AstraLogo className="size-[13px]" variant="brand" /></span>;
+  }
+  if ((TEAMS as readonly string[]).includes(name)) {
+    return <span title={name} className={`${base} bg-[var(--wati-surface-success-subtle)] text-[var(--wati-text-success-default)]`}><Users className="size-[11px]" /></span>;
+  }
+  return <Avatar name={name} />;
+}
+
+/** "@Ivy Li" shown as a mention. */
+function withMentions(text: string) {
+  const names = TEAMMATES.join('|');
+  return text.split(new RegExp(`(@(?:${names}))`)).map((part, i) =>
+    part.startsWith('@') && TEAMMATES.some((n) => part === `@${n}`)
+      ? <span key={i} className="font-medium text-[var(--info-dark)]">{part}</span>
+      : part,
+  );
+}
+
+// --- Left: the list ---------------------------------------------------------------
+
+function TicketRow({ ticket, selected, onClick }: { ticket: Ticket; selected: boolean; onClick: () => void }) {
+  const due = dueLabel(ticket);
+  return (
+    // Selected and divider styles match the conversation row.
+    <div
+      onClick={onClick}
+      className={`relative cursor-pointer transition-colors hover:bg-gray-50 ${selected ? 'border-l-4' : ''}`}
+      style={selected ? { backgroundColor: '#F1FFFA', borderLeftColor: '#00E784' } : { backgroundColor: '#ffffff' }}
+    >
+      <div className="flex gap-[10px] p-[12px]">
+        {/* Status leads the row, lined up with the title */}
+        <span className="mt-[2px] flex h-4 items-center"><StatusIcon status={ticket.status} label={statusName(ticket)} /></span>
+        <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 truncate text-[14px] leading-[20px] font-medium text-[#1b1d1c]">{ticket.title}</p>
+            <span className="shrink-0 text-[12px] leading-[20px] text-[#a1a1a1]">{ticket.createdAt}</span>
+          </div>
+          <p className="truncate text-[12px] leading-[16px] text-[#505451]">
+            {ticket.contactName} · {ticket.id}
+          </p>
+          <div className="flex items-center gap-2">
+            {/* Priority and due date give way first; the assignee slot always shows. */}
+            <div className="flex min-w-0 flex-1 items-center gap-[10px] overflow-hidden">
+              <PriorityMark priority={ticket.priority} withLabel />
+              {due && (
+                <span className={`truncate text-[12px] whitespace-nowrap ${isOverdue(ticket) ? 'text-[var(--wati-text-error-default)] font-medium' : 'text-[#848a86]'}`}>
+                  {due}
+                </span>
+              )}
+            </div>
+            <AssigneeAvatar name={ticket.assignee} />
+          </div>
+        </div>
+      </div>
+      <div className="absolute bottom-0 left-0 right-0 h-px" style={{ backgroundColor: '#F4F1ED' }} />
+    </div>
+  );
+}
+
+function TicketList({
+  tickets, title, selectedId, onSelect, onToggleSidebar, onNew,
+}: {
+  tickets: Ticket[];
+  title: string;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onToggleSidebar: () => void;
+  onNew: () => void;
+}) {
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const [chip, setChip] = useState<'All' | 'Urgent'>('All');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filters, setFilters] = useState<Segment[]>([]);
+  const [oldestFirst, setOldestFirst] = useState(false);
+  const filtering = filters.some((f) => f.operation);
+  const q = query.trim().toLowerCase();
+  const matched = tickets
+    .filter((t) => chip === 'All' || t.priority === 'Urgent')
+    .filter((t) => matchesFilters(t, filters))
+    .filter((t) => !q || [t.title, t.id, t.contactName].some((s) => s.toLowerCase().includes(q)));
+  const shown = oldestFirst ? [...matched].reverse() : matched;
+
+  return (
+    <div className="h-full flex flex-col bg-white border-r border-gray-200">
+      {/* Header, as in the conversation list */}
+      <div className={`${HEADER} justify-between px-4`}>
+        {searching ? (
+          <div className="flex w-full items-center gap-2">
+            <Search className="w-4 h-4 text-gray-400" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search tickets"
+              className="flex-1 min-w-0 outline-none text-sm placeholder:text-[#a3a8a5]"
+            />
+            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => { setSearching(false); setQuery(''); }} aria-label="Close search">
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center space-x-3 min-w-0">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onToggleSidebar} aria-label="Toggle sidebar">
+                <PanelLeft className="w-4 h-4" />
+              </Button>
+              <div className="flex flex-col min-w-0">
+                <h2 className="text-sm font-semibold text-gray-900 truncate">{title}</h2>
+                <p className="text-xs text-gray-500 whitespace-nowrap">{tickets.length} {tickets.length === 1 ? 'Ticket' : 'Tickets'}</p>
+              </div>
+            </div>
+            <div className="flex items-center">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setSearching(true)} aria-label="Search tickets">
+                <Search className="w-4 h-4" />
+              </Button>
+              {/* Same filter button and dot as the WhatsApp view */}
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-gray-500 relative" onClick={() => setFilterOpen(true)} aria-label="Filter tickets">
+                <Filter className="w-4 h-4" />
+                {filtering && <div className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full" />}
+              </Button>
+              {/* Same plus as the conversation list's new chat */}
+              <button
+                type="button"
+                onClick={onNew}
+                aria-label="New ticket"
+                title="New ticket"
+                className="h-8 w-8 p-0 transition-all duration-200 hover:shadow-md rounded-md hover:bg-gray-100 flex items-center justify-center"
+              >
+                <div className="w-6 h-6"><NewMessageIconContainer /></div>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Same chips as the conversation list */}
+      <div className="flex items-center gap-2 px-4 py-3 bg-white">
+        {(['All', 'Urgent'] as const).map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setChip(c)}
+            className={`shrink-0 whitespace-nowrap px-2 py-[2px] rounded-full text-xs font-medium transition-colors border ${
+              chip === c
+                ? 'bg-[#1a9e4b] text-white border-[#1a9e4b]'
+                : 'bg-white text-[#353735] border-[#a3a8a5] hover:bg-[#f6f7f6]'
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {shown.map((t) => (
+          <TicketRow key={t.id} ticket={t} selected={t.id === selectedId} onClick={() => onSelect(t.id)} />
+        ))}
+        <FilterDialog
+          isOpen={filterOpen}
+          onClose={() => setFilterOpen(false)}
+          onApply={(segs, oldFirst) => { setFilters(segs); setOldestFirst(oldFirst); }}
+          title="Filter Tickets"
+          attributes={FILTER_ATTRIBUTES}
+          valuesFor={FILTER_VALUES}
+          oldFirstLabel="Show old tickets first"
+          allowSave={false}
+        />
+        {shown.length === 0 && (
+          <div className="flex items-center justify-center h-32 text-sm text-gray-500">{chip === 'Urgent' ? 'No urgent tickets' : 'No tickets'}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Followers sit at the top of the ticket page (PRD R1 screens): their avatars,
+ * which open the list to add or remove colleagues, and Follow / Following for you.
+ */
+function Followers({ ticket, onChange }: { ticket: Ticket; onChange: (patch: Partial<Ticket>) => void }) {
+  const [open, setOpen] = useState(false);
+  const following = ticket.followers.includes(ME);
+  const set = (followers: string[]) => onChange({ followers });
+  return (
+    <div className="flex items-center gap-2 shrink-0">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button type="button" className="flex items-center -space-x-1 rounded-full p-[2px] hover:bg-[#f6f7f6]" aria-label="Followers" title="Followers">
+            {ticket.followers.length === 0 ? (
+              <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-[var(--grey-400)] text-[#848a86]"><Plus className="size-3" /></span>
+            ) : (
+              ticket.followers.slice(0, 3).map((f) => <span key={f} className="rounded-full ring-2 ring-white"><Avatar name={f} size={20} /></span>)
+            )}
+            {ticket.followers.length > 3 && <span className="pl-2 text-xs text-[#848a86]">+{ticket.followers.length - 3}</span>}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-[240px] p-2">
+          <p className="px-1 pb-1 text-xs font-medium text-[#848a86]">Followers</p>
+          {ticket.followers.map((f) => (
+            <div key={f} className="flex items-center gap-2 rounded px-1 py-1 text-sm">
+              <Avatar name={f} size={20} />
+              <span className="flex-1 truncate">{f === ME ? `${f} (you)` : f}</span>
+              <button type="button" onClick={() => set(ticket.followers.filter((x) => x !== f))} className="rounded p-[2px] text-[#848a86] hover:bg-[#f6f7f6]" aria-label={`Remove ${f}`}>
+                <X className="size-3" />
+              </button>
+            </div>
+          ))}
+          <div className="pt-1">
+            <AddFromList label="Add follower" options={TEAMMATES.filter((t) => !ticket.followers.includes(t))} onPick={(t) => set([...ticket.followers, t])} />
+          </div>
+        </PopoverContent>
+      </Popover>
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-7 px-2 text-xs"
+        onClick={() => set(following ? ticket.followers.filter((x) => x !== ME) : [...ticket.followers, ME])}
+      >
+        {following ? 'Following' : 'Follow'}
+      </Button>
+    </div>
+  );
+}
+
+/** What the ticket list can be filtered by (PRD R6), in the inbox's filter dialog. */
+const opt = (v: string) => ({ value: v, label: v });
+const FILTER_ATTRIBUTES = ['Status', 'Assignee', 'Priority', 'Category', 'Ticket tag', 'Type'].map(opt);
+const FILTER_VALUES: Record<string, { value: string; label: string }[]> = {
+  Status: ['New', ...STATUS_OPTIONS.map((o) => o.name), 'Closed'].map(opt),
+  Assignee: ['Unassigned', ...TEAMS, ...TEAMMATES].map(opt),
+  Priority: TICKET_PRIORITIES.map(opt),
+  Category: [...Object.keys(CATEGORIES), 'Uncategorized'].map(opt),
+  'Ticket tag': TICKET_TAGS.map(opt),
+  Type: ['Online', 'In store', 'Phone'].map(opt),
+};
+type Segment = { attribute: string; operation: string; value: string };
+
+/** Picks of one kind are OR'd, different kinds AND'd. The picked value sits in `operation`, as the dialog stores it. */
+function matchesFilters(t: Ticket, segments: Segment[]) {
+  const value = (attr: string): string[] => {
+    switch (attr) {
+      case 'Status': return [statusName(t)];
+      case 'Assignee': return [t.assignee ?? 'Unassigned'];
+      case 'Priority': return [t.priority];
+      case 'Category': return [t.category[0] ?? 'Uncategorized'];
+      case 'Ticket tag': return t.tags;
+      case 'Type': return [t.fields.find((f) => f.label === 'Type')?.value ?? ''];
+      default: return [];
+    }
+  };
+  const byAttr = new Map<string, string[]>();
+  for (const s of segments) if (s.operation) byAttr.set(s.attribute, [...(byAttr.get(s.attribute) ?? []), s.operation]);
+  return [...byAttr].every(([attr, picks]) => value(attr).some((v) => picks.includes(v)));
+}
+
+// --- Middle: the ticket -------------------------------------------------------------
+// One column, everything left-aligned: the customer's message, then events as
+// single lines and comments as cards, oldest first. The comment box stays out
+// of the way until it's asked for.
+
+const EVENT_ICON: Record<EventIcon, React.ComponentType<{ className?: string }>> = {
+  created: Ticket_,
+  status: CircleDot,
+  assignee: UserRound,
+  priority: Flag,
+  due: CalendarDays,
+  category: FolderTree,
+  reply: Reply,
+};
+
+const who = (name: string) => (name === ME ? 'You' : name);
+const isAgent = (name: string) => Object.values(AI_AGENTS).some((a) => a.name === name);
+
+// The ticket is the parent: title, description and the message it was raised
+// from. Its activity hangs off a thread line below: events as single lines,
+// comments as plain cards. Nothing in the activity competes with the ticket.
+
+/** The 20px slot on the thread line that every activity item starts with. */
+function ThreadSlot({ children }: React.PropsWithChildren) {
+  return <span className="relative z-10 size-[20px] shrink-0 flex items-center justify-center bg-white">{children}</span>;
+}
+
+function EventRow({ event }: { event: TicketEvent }) {
+  const Icon = EVENT_ICON[event.icon];
+  return (
+    <div className="flex items-center gap-[10px] py-[4px] text-xs text-[#505451]">
+      <ThreadSlot>
+        {isAgent(event.by) ? <AstraLogo className="size-[13px]" variant="brand" /> : <Icon className="size-[14px] text-[#848a86]" />}
+      </ThreadSlot>
+      <p className="min-w-0 truncate">
+        <span className="font-medium text-[#1b1d1c]">{who(event.by)}</span> {event.action}
+        {event.value && <span className="font-medium text-[#1b1d1c]"> {event.value}</span>}
+      </p>
+      <span className="shrink-0 text-[#848a86] tabular-nums">· {event.at}</span>
+    </div>
+  );
+}
+
+function CommentRow({ comment }: { comment: TicketComment }) {
+  return (
+    <div className="flex items-start gap-[10px] py-[6px]">
+      <ThreadSlot><Avatar name={comment.by} /></ThreadSlot>
+      <div className="min-w-0 flex-1 rounded-[10px] border border-[#e7e9e8] bg-white px-3 py-2">
+        <p className="text-xs text-[#848a86]">
+          <span className="font-medium text-[#1b1d1c]">{who(comment.by)}</span> · <span className="tabular-nums">{comment.at}</span>
+        </p>
+        <p className="mt-[2px] text-sm text-[#353735] whitespace-pre-wrap">{withMentions(comment.text)}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Long runs of events fold to their last three. */
+function groupActivity(items: ActivityItem[]) {
+  const groups: ({ kind: 'events'; key: string; events: TicketEvent[] } | TicketComment)[] = [];
+  for (const it of items) {
+    const last = groups[groups.length - 1];
+    if (it.kind === 'event') {
+      if (last && last.kind === 'events') last.events.push(it);
+      else groups.push({ kind: 'events', key: it.id, events: [it] });
+    } else groups.push(it);
+  }
+  return groups;
+}
+
+function EventRun({ events }: { events: TicketEvent[] }) {
+  const [open, setOpen] = useState(false);
+  const hidden = open ? 0 : Math.max(0, events.length - 3);
+  return (
+    <div className="flex flex-col">
+      {hidden > 0 && (
+        <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-[10px] py-[4px] text-xs text-[#505451] hover:text-[#1b1d1c]">
+          <ThreadSlot><ChevronsUpDown className="size-[14px] text-[#848a86]" /></ThreadSlot>
+          {hidden} more {hidden === 1 ? 'event' : 'events'}
+        </button>
+      )}
+      {events.slice(hidden).map((e) => <EventRow key={e.id} event={e} />)}
+    </div>
+  );
+}
+
+function Key({ children }: React.PropsWithChildren) {
+  return <kbd className="inline-flex items-center justify-center h-[18px] min-w-[18px] px-[4px] rounded-[4px] border border-[#e7e9e8] bg-white text-[11px] font-medium text-[#505451]">{children}</kbd>;
+}
+
+/** Other tickets from the same customer, open ones first. */
+export function CustomerTickets({ tickets, onSelect }: { tickets: Ticket[]; onSelect: (id: string) => void }) {
+  return (
+    <div className="flex flex-col">
+      {tickets.map((t) => (
+        <button key={t.id} type="button" onClick={() => onSelect(t.id)} className="flex flex-col gap-[2px] rounded-md px-2 py-[6px] -mx-2 text-left hover:bg-[#f6f7f6]">
+          <span className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-sm text-[#1b1d1c]">{t.title}</span>
+            <StatusBadge status={t.status} name={statusName(t)} />
+          </span>
+          <span className="text-xs text-[#848a86]">{t.id} · Created {t.createdAt}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TicketDetail({
+  ticket, others, onSelectTicket, isDetailsOpen, onToggleDetails, onChange, onComment, onOpenConversation,
+}: {
+  ticket: Ticket;
+  isDetailsOpen: boolean;
+  onToggleDetails: () => void;
+  /** Other tickets from the same customer. */
+  others: Ticket[];
+  onSelectTicket: (id: string) => void;
+  onChange: (patch: Partial<Ticket>) => void;
+  onComment: (text: string) => void;
+  onOpenConversation: () => void;
+}) {
+  const [composing, setComposing] = useState(false);
+  const [othersOpen, setOthersOpen] = useState(false);
+  const endRef = React.useRef<HTMLDivElement>(null);
+  const openOthers = others.filter((t) => isOpen(t.status)).length;
+
+  // C opens the comment box, O the conversation, Esc closes the box.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement)?.closest('input, textarea, [contenteditable="true"], [role="listbox"], [role="dialog"]');
+      if (e.key === 'Escape' && composing) { setComposing(false); return; }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'c') { e.preventDefault(); setComposing(true); }
+      if (e.key === 'o' && ticket.conversationId) { e.preventDefault(); onOpenConversation(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [composing, onOpenConversation, ticket.conversationId]);
+
+  const firstRender = React.useRef(true);
+  React.useEffect(() => {
+    // Follow new activity, but open a ticket at its top.
+    if (firstRender.current) { firstRender.current = false; return; }
+    endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [ticket.activity.length]);
+
+  return (
+    <div className="relative flex flex-col h-full bg-white">
+      {/* Which ticket, whose, and whether they have others */}
+      <div className={`${HEADER} gap-3 px-6`}>
+        <p className="flex items-center gap-[6px] min-w-0 flex-1 text-sm text-[#848a86] whitespace-nowrap">
+          <span className="font-medium text-[#1b1d1c]">{ticket.id}</span>
+          <span>·</span>
+          <span className="truncate">{ticket.contactName}</span>
+          {others.length > 0 && (
+            <Popover open={othersOpen} onOpenChange={setOthersOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={`ml-1 shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-[1px] text-xs font-medium ${
+                    openOthers > 0 ? 'bg-[var(--wati-surface-warning-subtle)] text-[#9a5b00]' : 'bg-[#f6f7f6] text-[#505451]'
+                  } hover:brightness-95`}
+                >
+                  <Ticket_ className="size-3" />
+                  {openOthers > 0 ? `${openOthers} more open` : `${others.length} past`}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-[320px] p-3">
+                <p className="mb-1 text-xs font-medium text-[#848a86]">Other tickets from {ticket.contactName}</p>
+                <CustomerTickets tickets={others} onSelect={(id) => { setOthersOpen(false); onSelectTicket(id); }} />
+              </PopoverContent>
+            </Popover>
+          )}
+        </p>
+        <Followers ticket={ticket} onChange={onChange} />
+        <StatusBadge status={ticket.status} name={statusName(ticket)} />
+        {/* Same toggle as the conversation header: shows or hides Details. */}
+        <button
+          type="button"
+          onClick={onToggleDetails}
+          title={isDetailsOpen ? 'Hide details' : 'Show details'}
+          aria-pressed={isDetailsOpen}
+          className={`shrink-0 flex size-[24px] items-center justify-center rounded p-1 transition-all duration-200 ${isDetailsOpen ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
+        >
+          <PanelRight className="w-4 h-4 text-[#505451]" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        <div className="px-6 pt-6 pb-28">
+          {/* The ticket */}
+          <div className="flex flex-col gap-2">
+            <input
+              value={ticket.title}
+              onChange={(e) => onChange({ title: e.target.value })}
+              aria-label="Title"
+              className="w-full -mx-2 px-2 py-1 rounded-md text-xl font-semibold text-[#1b1d1c] outline-none hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
+            />
+            <textarea
+              value={ticket.description}
+              onChange={(e) => onChange({ description: e.target.value })}
+              placeholder="Add a description"
+              aria-label="Description"
+              rows={Math.max(1, Math.ceil(ticket.description.length / 90))}
+              className="w-full -mx-2 px-2 py-1 rounded-md text-sm leading-[20px] text-[#353735] resize-none outline-none placeholder:text-[#a3a8a5] hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
+            />
+            {/* What it was raised from, quoted as part of the ticket; none when created from the list */}
+            {ticket.linkedMessage && ticket.conversationId && <div className="mt-2 border-l-2 border-[#e7e9e8] pl-3 flex flex-col gap-1">
+              <p className="text-xs text-[#848a86]">
+                Raised from <span className="font-medium text-[#505451]">{ticket.contactName}</span>’s WhatsApp message · {ticket.linkedMessage.at}
+              </p>
+              <p className="text-sm text-[#505451]">“{ticket.linkedMessage.text}”</p>
+              <button type="button" onClick={onOpenConversation} className="self-start flex items-center gap-1 text-xs font-medium text-[var(--wati-surface-primary-default)] hover:underline">
+                Open conversation <ArrowUpRight className="size-[14px]" />
+              </button>
+            </div>}
+          </div>
+
+          {/* Its activity */}
+          <div className="mt-6 pt-5 border-t border-[#e7e9e8]">
+            <p className="mb-2 text-sm font-semibold text-[#1b1d1c]">Activity</p>
+            <div className="relative">
+              <span aria-hidden className="absolute left-[9.5px] top-[10px] bottom-[10px] w-px bg-[#e7e9e8]" />
+              {groupActivity(ticket.activity).map((g) =>
+                g.kind === 'events'
+                  ? <EventRun key={g.key} events={g.events} />
+                  : <CommentRow key={g.id} comment={g} />,
+              )}
+            </div>
+            <div ref={endRef} />
+          </div>
+        </div>
+      </div>
+
+      {/* Floating actions; the comment box replaces them while open */}
+      <div className="absolute inset-x-0 bottom-0 pointer-events-none">
+        {composing ? (
+          <div className="pointer-events-auto relative bg-gradient-to-t from-white via-white to-transparent pt-4">
+            <button
+              type="button"
+              onClick={() => setComposing(false)}
+              aria-label="Close comment box"
+              className="absolute right-[28px] top-[28px] z-20 rounded p-1 text-[#848a86] hover:bg-black/5"
+            >
+              <X className="size-4" />
+            </button>
+            <ChatComposer
+              key={ticket.id}
+              channel="WhatsApp"
+              onSend={onComment}
+              onSendNote={(t) => { onComment(t); setComposing(false); }}
+              noteOnly
+              noteNoun="comment"
+              mentionNames={TEAMMATES}
+              autoFocus
+            />
+          </div>
+        ) : (
+          <div className="flex justify-center pb-4">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-[10px] border border-[#e7e9e8] bg-white p-1 shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
+              <button type="button" onClick={() => setComposing(true)} className="flex items-center gap-[6px] rounded-[6px] px-3 py-[6px] text-[13px] font-medium text-[#353735] hover:bg-[#f6f7f6]">
+                <ClipboardPen className="size-[15px] text-[#505451]" /> Comment <Key>C</Key>
+              </button>
+              {/* Only when a conversation is linked */}
+              {ticket.conversationId && <>
+              <span className="h-5 w-px bg-[#e7e9e8]" />
+              <button type="button" onClick={onOpenConversation} className="flex items-center gap-[6px] rounded-[6px] px-3 py-[6px] text-[13px] font-medium text-[#353735] hover:bg-[#f6f7f6]">
+                <MessageSquare className="size-[15px] text-[var(--wati-surface-primary-default)]" /> Open conversation <Key>O</Key>
+              </button>
+              </>}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type NewEvent = { icon: EventIcon; action: string; value?: string };
+
+// --- Right: properties ----------------------------------------------------------
+
+function Section({ title, children, defaultOpen = true }: React.PropsWithChildren<{ title: string; defaultOpen?: boolean }>) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="border-b border-[#e7e9e8] px-4 py-4 flex flex-col gap-3">
+      <button type="button" onClick={() => setOpen(!open)} className="flex items-center justify-between w-full">
+        <span className="text-sm font-semibold text-[#1b1d1c]">{title}</span>
+        <ChevronDown className={`size-4 text-[#848a86] transition-transform ${open ? '' : '-rotate-90'}`} />
+      </button>
+      {open && <div className="flex flex-col gap-2">{children}</div>}
+    </div>
+  );
+}
+
+/** Label and value, as in the contact panel's attributes. */
+function Row({ label, children }: React.PropsWithChildren<{ label: string }>) {
+  return (
+    <div className="flex items-center gap-2 w-full min-h-8">
+      <span className="w-[40%] max-w-[96px] shrink-0 truncate text-sm text-muted-foreground" title={label}>{label}</span>
+      <div className="min-w-0 flex-1 text-sm text-foreground">{children}</div>
+    </div>
+  );
+}
+
+const TRIGGER = 'h-8 w-[calc(100%+16px)] border-0 bg-transparent shadow-none px-2 -mx-2 hover:bg-[#f6f7f6] text-sm data-[placeholder]:text-[#a3a8a5]';
+
+function PickSelect<T extends string>({ value, options, onChange, render, placeholder = 'Select', disabled }: {
+  value?: T; options: readonly T[]; onChange: (v: T) => void; render?: (v: T) => React.ReactNode; placeholder?: string; disabled?: boolean;
+}) {
+  return (
+    <Select value={value ?? ''} onValueChange={(v) => onChange(v as T)} disabled={disabled}>
+      <SelectTrigger className={TRIGGER}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => <SelectItem key={o} value={o}>{render ? render(o) : o}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/**
+ * Status (PRD R1.11): one list in category order, each with the icon from the
+ * ticket list, so the category reads without headings. A custom status gets an
+ * info icon carrying the admin's description. New and Closed are set by the
+ * system, so they can't be picked; the trigger still shows them.
+ */
+function StatusSelect({ ticket, onPick, disabled, plain }: { ticket: Ticket; onPick: (name: string) => void; disabled?: boolean; /** Icon and text, no pill: for label-and-value columns. */ plain?: boolean }) {
+  const current = statusName(ticket);
+  return (
+    <Select value={current} onValueChange={onPick} disabled={disabled}>
+      <SelectTrigger className={TRIGGER}>
+        {plain ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <StatusIcon status={ticket.status} label={current} className="size-4 shrink-0" />
+            <span className="truncate">{current}</span>
+          </span>
+        ) : <StatusBadge status={ticket.status} name={current} />}
+      </SelectTrigger>
+      <SelectContent className="min-w-[220px]">
+        {STATUS_OPTIONS.map((o, i) => (
+          <React.Fragment key={o.name}>
+            {i > 0 && STATUS_OPTIONS[i - 1].category !== o.category && <SelectSeparator />}
+            <SelectItem value={o.name}>
+              <span className="flex items-center gap-2">
+                <StatusIcon status={o.category} label={o.name} />
+                {o.name}
+                {o.description && (
+                  <span title={o.description} className="text-[#a3a8a5]" onPointerDown={(e) => e.stopPropagation()}>
+                    <Info className="size-3.5" aria-label={o.description} />
+                  </span>
+                )}
+              </span>
+            </SelectItem>
+          </React.Fragment>
+        ))}
+        {/* Keeps Radix showing the current value when it's a system status. */}
+        {!STATUS_OPTIONS.some((o) => o.name === current) && <SelectItem value={current} className="hidden">{current}</SelectItem>}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function Chip({ children, onRemove }: React.PropsWithChildren<{ onRemove?: () => void }>) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#f6f7f6] border border-[#e7e9e8] pl-2 pr-1 py-[1px] text-[12px] text-[#353735]">
+      {children}
+      {onRemove && (
+        <button type="button" onClick={onRemove} className="rounded-full p-[2px] hover:bg-[#e7e9e8]" aria-label="Remove">
+          <X className="size-3" />
+        </button>
+      )}
+    </span>
+  );
+}
+
+function AddFromList({ label, options, onPick }: { label: string; options: readonly string[]; onPick: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  if (options.length === 0) return null;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" className="inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[12px] text-[#505451] hover:bg-[#f6f7f6]" aria-label={label}>
+          <Plus className="size-3" /> Add
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[200px] p-1">
+        {options.map((o) => (
+          <button key={o} type="button" onClick={() => { onPick(o); setOpen(false); }} className="w-full text-left rounded px-2 py-[6px] text-sm hover:bg-[#f6f7f6]">
+            {o}
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function assigneeLabel(a: Assignee) {
+  return a.kind === 'ai' ? AI_AGENTS[a.agentId].name : a.name;
+}
+
+/** The assignee field: opens the inbox's assignee list in a popover, so the column can't clip it. */
+function AssigneePicker({ value, onPick, disabled }: { value: string | null; onPick: (name: string) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" disabled={disabled} className={`${TRIGGER} flex items-center justify-between gap-2 rounded-md text-left disabled:pointer-events-none`}>
+          <span className="flex items-center gap-2 min-w-0">
+            <AssigneeAvatar name={value} />
+            <span className={`truncate ${value ? '' : 'text-[#a3a8a5]'}`}>{value ?? 'Unassigned'}</span>
+          </span>
+          <ChevronDown className="size-4 shrink-0 opacity-50" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[280px] p-0 overflow-hidden rounded-[10px]">
+        {/* No AI agents: a ticket isn't assigned to one (PRD R1.2). */}
+        <AssigneeList agents={false} onPick={(a) => { onPick(assigneeLabel(a)); setOpen(false); }} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function TicketProperties({
+  ticket, conversation, onSet, onChange, onOpenConversation, onOpenContact,
+}: {
+  ticket: Ticket;
+  conversation?: { assignee: string; status: string };
+  /** A tracked change: it also goes in the feed. */
+  onSet: <K extends keyof Ticket>(key: K, value: Ticket[K], event: NewEvent) => void;
+  /** An untracked edit. */
+  onChange: (patch: Partial<Ticket>) => void;
+  onOpenConversation: () => void;
+  onOpenContact: () => void;
+}) {
+  const [cat1, cat2, cat3] = ticket.category;
+  const level2 = cat1 ? Object.keys(CATEGORIES[cat1] ?? {}) : [];
+  const level3 = cat1 && cat2 ? CATEGORIES[cat1]?.[cat2] ?? [] : [];
+  const [dueOpen, setDueOpen] = useState(false);
+  // Closed tickets are read only (R1.3).
+  const locked = ticket.status === 'Closed';
+  const created = ticket.activity.find((a) => a.kind === 'event' && a.icon === 'created');
+
+  return (
+    <div className="h-full flex flex-col bg-white border-l border-[#e7e9e8]">
+      <div className={`${HEADER} px-4`}>
+        <h2 className="text-sm font-semibold text-[#1b1d1c]">Details</h2>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        {/* Three groups, as in PRD R9.4: the ticket's own (editable), then contact and conversation (read only). */}
+        <Section title="Ticket properties">
+          <Row label="Status">
+            <StatusSelect
+              ticket={ticket}
+              disabled={locked}
+              onPick={(name) => {
+                if (name === statusName(ticket)) return;
+                const opt = STATUS_OPTIONS.find((o) => o.name === name)!;
+                onSet('status', opt.category, { icon: 'status', action: 'changed status to', value: name });
+                onChange({ statusName: name === opt.category ? undefined : name });
+              }}
+            />
+          </Row>
+          <Row label="Assignee">
+            <AssigneePicker
+              value={ticket.assignee}
+              disabled={locked}
+              onPick={(name) => {
+                if (name === ticket.assignee) return;
+                onSet('assignee', name, { icon: 'assignee', action: 'assigned this ticket to', value: name });
+                onChange({ followsConversation: false });
+              }}
+            />
+          </Row>
+          {ticket.followsConversation && (
+            <p className="-mt-1 pl-[min(40%,96px)] ml-2 text-xs text-[#848a86]">Follows conversation</p>
+          )}
+          <Row label="Priority">
+            <PickSelect
+              value={ticket.priority}
+              options={TICKET_PRIORITIES}
+              disabled={locked}
+              render={(p) => <PriorityMark priority={p} withLabel />}
+              onChange={(p) => p !== ticket.priority && onSet('priority', p, { icon: 'priority', action: 'set priority to', value: p })}
+            />
+          </Row>
+          <Row label="Due date">
+            <Popover open={dueOpen} onOpenChange={setDueOpen}>
+              <PopoverTrigger asChild>
+                <button type="button" disabled={locked} className={`${TRIGGER} flex items-center gap-2 rounded-md text-left disabled:pointer-events-none`}>
+                  <CalendarDays className="size-4 text-[#848a86]" />
+                  <span className={isOverdue(ticket) ? 'text-[var(--wati-text-error-default)] font-medium' : ticket.dueAt ? '' : 'text-[#a3a8a5]'}>
+                    {ticket.dueAt ? ticket.dueAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Set due date'}
+                  </span>
+                  {isOverdue(ticket) && <span className="text-xs font-medium text-[var(--wati-text-error-default)]">Overdue</span>}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-auto p-0">
+                <Calendar
+                  mode="single"
+                  selected={ticket.dueAt ?? undefined}
+                  onSelect={(d) => {
+                    if (!d) return;
+                    d.setHours(18, 0, 0, 0);
+                    onSet('dueAt', d, { icon: 'due', action: 'set the due date to', value: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) });
+                    setDueOpen(false);
+                  }}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+          </Row>
+          {/* Linked drop-downs (R5.2): the next level shows once the one above is picked, and only if the branch goes deeper. */}
+          <Row label="Category">
+            <PickSelect value={cat1} options={Object.keys(CATEGORIES)} placeholder="Uncategorized" disabled={locked} onChange={(v) => v !== cat1 && onSet('category', [v], { icon: 'category', action: 'set category to', value: v })} />
+          </Row>
+          {cat1 && level2.length > 0 && (
+            <Row label="Subcategory">
+              <PickSelect value={cat2} options={level2} disabled={locked} onChange={(v) => v !== cat2 && onSet('category', [cat1, v], { icon: 'category', action: 'set category to', value: `${cat1} › ${v}` })} />
+            </Row>
+          )}
+          {cat2 && level3.length > 0 && (
+            <Row label="Issue type">
+              <PickSelect value={cat3} options={level3} disabled={locked} onChange={(v) => v !== cat3 && onSet('category', [cat1, cat2, v], { icon: 'category', action: 'set category to', value: `${cat1} › ${cat2} › ${v}` })} />
+            </Row>
+          )}
+          <Row label="Ticket tags">
+            <div className="flex flex-wrap items-center gap-1 py-1">
+              {ticket.tags.map((tag) => (
+                <Chip key={tag} onRemove={locked ? undefined : () => onChange({ tags: ticket.tags.filter((t) => t !== tag) })}>{tag}</Chip>
+              ))}
+              {!locked && <AddFromList label="Add ticket tag" options={TICKET_TAGS.filter((t) => !ticket.tags.includes(t))} onPick={(t) => onChange({ tags: [...ticket.tags, t] })} />}
+            </div>
+          </Row>
+          {/* Custom fields the admin set up (R9.3) */}
+          {ticket.fields.map((f, i) => {
+            const set = (value: string) => onChange({ fields: ticket.fields.map((x, j) => (j === i ? { ...x, value } : x)) });
+            return (
+              <Row key={f.label} label={f.label}>
+                {f.type === 'select' ? (
+                  <PickSelect value={f.value || undefined} options={f.options} placeholder="Empty" disabled={locked} onChange={set} />
+                ) : (
+                  <input
+                    value={f.value}
+                    placeholder="Empty"
+                    disabled={locked}
+                    onChange={(e) => set(e.target.value)}
+                    className="h-8 w-full -ml-2 px-2 rounded-md text-sm outline-none placeholder:text-[#a3a8a5] hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)] disabled:bg-transparent"
+                  />
+                )}
+              </Row>
+            );
+          })}
+          {/* Set by the system, so not editable */}
+          <Row label="Channel">{ticket.channel} · {ticket.number}</Row>
+          <Row label="Source">{ticket.source}</Row>
+          {created && <Row label="Created">{created.by === ME ? 'You' : created.by} · {created.at}</Row>}
+        </Section>
+
+        <Section title="Contact">
+          <Row label="Name">{ticket.contactName}</Row>
+          <Row label="Phone">{ticket.phone}</Row>
+          <button type="button" onClick={onOpenContact} className="self-start inline-flex items-center gap-1 text-xs font-medium text-[var(--info-dark)] hover:underline">
+            Edit in contact profile <ArrowUpRight className="size-3" />
+          </button>
+        </Section>
+
+        {ticket.conversationId && <Section title="Conversation">
+          <Row label="Channel">{ticket.channel}</Row>
+          {conversation && <Row label="Assignee">{conversation.assignee}</Row>}
+          {conversation && <Row label="Status">{conversation.status}</Row>}
+          <button type="button" onClick={onOpenConversation} className="self-start inline-flex items-center gap-1 text-xs font-medium text-[var(--info-dark)] hover:underline">
+            Open conversation <ArrowUpRight className="size-3" />
+          </button>
+        </Section>}
+      </div>
+    </div>
+  );
+}
+
+// --- Creating a ticket ----------------------------------------------------------
+
+export type Contact = { id: string; name: string; phone: string };
+
+/** Creating from a conversation (R2.1 ②, R2.2): contact, channel and conversation come with it. */
+export type ConversationLink = {
+  conversationId: string;
+  contact: Contact;
+  channel: string;
+  number: string;
+  /** The message's text, or the latest customer message when none is linked. */
+  title: string;
+  /** The message it's created from (R2.1 ①); the ticket links only this one. */
+  message?: { text: string; at: string };
+  /** The conversation's assignee; null when it's an AI agent (R1.2). */
+  assignee: string | null;
+};
+
+/** What's been filled in on the quick-create card. */
+export type NewTicketForm = {
+  contact: Contact | null;
+  number: string;
+  title: string;
+  description: string;
+  category: [string?, string?, string?];
+  assignee: string | null;
+  priority: TicketPriority;
+  /** The assignee still follows the conversation's (R1.2); off once picked by hand. */
+  follows: boolean;
+};
+
+/** Everyone who has a ticket, for the contact picker. */
+export const contactsOf = (tickets: Ticket[]): Contact[] =>
+  [...new Map(tickets.map((t) => [t.contactId, { id: t.contactId, name: t.contactName, phone: t.phone }])).values()];
+
+const blankForm = (link?: ConversationLink): NewTicketForm => ({
+  contact: link?.contact ?? null,
+  number: link?.number ?? '',
+  title: link?.title ?? '',
+  description: '',
+  category: [],
+  assignee: link?.assignee ?? null,
+  priority: 'Normal',
+  follows: !!link,
+});
+
+/** The ticket a filled card becomes. Title falls back to "Ticket #number" (R1.1). */
+export function ticketFromForm(form: NewTicketForm, link: ConversationLink | undefined, id: string): Ticket {
+  const at = nowLabel();
+  return {
+    id,
+    title: form.title.trim() || `Ticket #${id.replace('TKT-', '')}`,
+    description: form.description.trim(),
+    status: form.assignee ? 'In progress' : 'New',
+    priority: form.priority,
+    assignee: form.assignee,
+    followsConversation: form.follows,
+    dueAt: null,
+    category: form.category,
+    tags: [],
+    fields: blankFields(),
+    followers: [],
+    conversationId: link?.conversationId ?? null,
+    contactId: form.contact!.id,
+    channel: link?.channel ?? 'WhatsApp',
+    number: form.number,
+    source: 'Manual',
+    contactName: form.contact!.name,
+    phone: form.contact!.phone,
+    linkedMessage: link?.message,
+    createdAt: at,
+    activity: [{ kind: 'event', id: `e${Date.now()}`, by: ME, icon: 'created', action: 'created this ticket', at }],
+  };
+}
+
+/** Every category path, at each level, for one searchable list (R5.2). */
+const CATEGORY_PATHS: [string?, string?, string?][] = Object.entries(CATEGORIES).flatMap(([c1, subs]) => [
+  [c1] as [string],
+  ...Object.entries(subs).flatMap(([c2, types]) => [[c1, c2] as [string, string], ...types.map((c3) => [c1, c2, c3] as [string, string, string])]),
+]);
+const pathLabel = (p: (string | undefined)[]) => p.filter(Boolean).join(' › ');
+
+/** A property on the card: icon and value, opening a picker. Red when required and missing. */
+function PropChip({ icon: Icon, children, empty, error, open, onOpenChange, width = 280, content }: React.PropsWithChildren<{
+  icon: React.ComponentType<{ className?: string }>;
+  empty?: boolean; error?: boolean; open: boolean; onOpenChange: (o: boolean) => void; width?: number; content: React.ReactNode;
+}>) {
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={`flex h-[28px] max-w-[240px] items-center gap-[6px] rounded-[6px] border px-[8px] text-[13px] leading-[20px] hover:bg-[#f6f7f6] ${
+            error ? 'border-[var(--wati-text-error-default,#d92d20)] text-[var(--wati-text-error-default,#d92d20)]'
+              : `border-[#d9dcda] ${empty ? 'text-[#848a86]' : 'text-[#353735]'}`
+          }`}
+        >
+          <Icon className="size-[14px] shrink-0" />
+          <span className="truncate">{children}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" style={{ width }} className="p-0 overflow-hidden rounded-[10px]">{content}</PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * "New ticket", as a compact card over the page (the Quo / Plain pattern): the
+ * conversation and both side panels stay where they are. From a message
+ * (`link`) the contact, channel and conversation come with it, the title is
+ * the message and the assignee follows the conversation (R2.1 ①, R2.2). From
+ * the ticket list there's no conversation, so contact and channel and number
+ * are picked (R4.2). Closing a card with edits asks first; an untouched one
+ * just closes.
+ */
+export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClose }: {
+  link?: ConversationLink;
+  contacts?: Contact[];
+  nextId: string;
+  onCreate: (form: NewTicketForm) => void;
+  onClose: () => void;
+}) {
+  const [form, setForm] = useState(() => blankForm(link));
+  const [dirty, setDirty] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [picker, setPicker] = useState<null | 'contact' | 'number' | 'category' | 'assignee' | 'priority'>(null);
+  const titleRef = React.useRef<HTMLInputElement>(null);
+  const set = (patch: Partial<NewTicketForm>) => { setForm((f) => ({ ...f, ...patch })); setDirty(true); setConfirming(false); };
+  const pick = (p: typeof picker) => (o: boolean) => setPicker(o ? p : null);
+
+  const missing = { contact: !form.contact, number: !form.number };
+  const create = () => {
+    setTried(true);
+    if (!missing.contact && !missing.number) onCreate(form);
+  };
+  const requestClose = () => (dirty ? setConfirming(true) : onClose());
+  const numberLabel = NUMBERS.find((n) => n.number === form.number);
+  const errors = tried ? [missing.contact && 'Contact', missing.number && 'Channel and number'].filter(Boolean) : [];
+
+  return (
+    <DialogPrimitive.Root open onOpenChange={(o) => { if (!o) requestClose(); }}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#1b1d1c]/20" />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          // A click in the simulation console replaces the card; it isn't a request to close it.
+          onInteractOutside={(e) => { if ((e.target as Element | null)?.closest?.('[data-sim-console]')) e.preventDefault(); }}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            const el = titleRef.current;
+            if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+          }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); create(); } }}
+          className="fixed left-1/2 top-[96px] z-50 flex w-[640px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col rounded-[12px] border border-[#e7e9e8] bg-white shadow-[0_20px_25px_-5px_rgba(27,29,28,0.1),0_8px_10px_-6px_rgba(27,29,28,0.1)] focus:outline-none"
+        >
+          <div className="flex items-center gap-[8px] px-[16px] pt-[12px]">
+            <Ticket_ className="size-[16px] shrink-0 text-[var(--wati-surface-primary-default,#23a455)]" />
+            <DialogPrimitive.Title className="min-w-0 truncate text-[13px] leading-[20px] text-[#505451]">
+              <span className="font-medium text-[#1b1d1c]">New ticket</span>
+              {link && <> · {link.contact.name} · {link.channel}</>}
+            </DialogPrimitive.Title>
+            <button type="button" onClick={requestClose} aria-label="Close" className="ml-auto rounded-[4px] p-[4px] text-[#505451] hover:bg-[#f6f7f6]">
+              <X className="size-[16px]" />
+            </button>
+          </div>
+
+          {link?.message && (
+            <div className="mx-[16px] mt-[10px] border-l-2 border-[var(--wati-surface-primary-default,#23a455)] pl-[10px]">
+              <p className="line-clamp-2 text-[13px] leading-[20px] text-[#353735]">“{link.message.text}”</p>
+              <p className="text-[12px] leading-[18px] text-[#848a86]">{link.contact.name} · {link.message.at}</p>
+            </div>
+          )}
+
+          <input
+            ref={titleRef}
+            value={form.title}
+            onChange={(e) => set({ title: e.target.value })}
+            placeholder={`Ticket #${nextId.replace('TKT-', '')}`}
+            aria-label="Title"
+            className="mx-[16px] mt-[10px] bg-transparent text-[18px] leading-[28px] font-semibold text-[#1b1d1c] placeholder:text-[#a3a8a5] focus:outline-none"
+          />
+          <textarea
+            value={form.description}
+            onChange={(e) => set({ description: e.target.value })}
+            placeholder="Add a description"
+            aria-label="Description"
+            rows={2}
+            className="mx-[16px] mt-[2px] resize-none bg-transparent text-[14px] leading-[20px] text-[#353735] placeholder:text-[#a3a8a5] focus:outline-none"
+          />
+
+          <div className="flex flex-wrap items-center gap-[8px] px-[16px] pt-[8px] pb-[12px]">
+            {!link && <>
+              <PropChip
+                icon={UserRound} empty={!form.contact} error={tried && missing.contact}
+                open={picker === 'contact'} onOpenChange={pick('contact')} width={320}
+                content={
+                  <Command>
+                    <CommandInput placeholder="Name or phone number" />
+                    <CommandList>
+                      <CommandEmpty>No contacts found</CommandEmpty>
+                      {contacts.map((c) => (
+                        <CommandItem key={c.id} value={`${c.name} ${c.phone}`} onSelect={() => { set({ contact: c }); setPicker(null); }}>
+                          <Avatar name={c.name} />
+                          <span className="truncate">{c.name}</span>
+                          <span className="ml-auto text-xs text-[#848a86]">{c.phone}</span>
+                        </CommandItem>
+                      ))}
+                    </CommandList>
+                  </Command>
+                }
+              >
+                {form.contact?.name ?? 'Contact *'}
+              </PropChip>
+              <PropChip
+                icon={MessageSquare} empty={!form.number} error={tried && missing.number}
+                open={picker === 'number'} onOpenChange={pick('number')}
+                content={
+                  <div className="py-[4px]">
+                    {NUMBERS.map((n) => (
+                      <button key={n.number} type="button" onClick={() => { set({ number: n.number }); setPicker(null); }} className="flex w-full items-center gap-[8px] px-[12px] py-[8px] text-left text-[14px] text-[#353735] hover:bg-[#f6f7f6]">
+                        WhatsApp · {n.name}<span className="ml-auto text-[12px] text-[#848a86]">{n.number}</span>
+                      </button>
+                    ))}
+                  </div>
+                }
+              >
+                {numberLabel ? `WhatsApp · ${numberLabel.name}` : 'Channel and number *'}
+              </PropChip>
+            </>}
+
+            <PropChip
+              icon={FolderTree} empty={!form.category[0]}
+              open={picker === 'category'} onOpenChange={pick('category')} width={320}
+              content={
+                <Command>
+                  <CommandInput placeholder="Search categories" />
+                  <CommandList>
+                    <CommandEmpty>No categories found</CommandEmpty>
+                    {CATEGORY_PATHS.map((p) => (
+                      <CommandItem key={pathLabel(p)} value={pathLabel(p)} onSelect={() => { set({ category: p }); setPicker(null); }}>
+                        <span className="truncate">{pathLabel(p)}</span>
+                      </CommandItem>
+                    ))}
+                  </CommandList>
+                </Command>
+              }
+            >
+              {form.category[0] ? pathLabel(form.category) : 'Category'}
+            </PropChip>
+
+            <PropChip
+              icon={Users} empty={!form.assignee}
+              open={picker === 'assignee'} onOpenChange={pick('assignee')}
+              content={<AssigneeList agents={false} onPick={(a) => { set({ assignee: assigneeLabel(a), follows: false }); setPicker(null); }} />}
+            >
+              {form.assignee ?? 'Unassigned'}
+            </PropChip>
+
+            <PropChip
+              icon={Flag}
+              open={picker === 'priority'} onOpenChange={pick('priority')} width={180}
+              content={
+                <div className="py-[4px]">
+                  {TICKET_PRIORITIES.map((p) => (
+                    <button key={p} type="button" onClick={() => { set({ priority: p }); setPicker(null); }} className="flex w-full items-center px-[12px] py-[8px] text-left text-[14px] hover:bg-[#f6f7f6]">
+                      <PriorityMark priority={p} withLabel />
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              {form.priority}
+            </PropChip>
+          </div>
+
+          {errors.length > 0 && (
+            <p className="px-[16px] pb-[10px] text-[12px] leading-[18px] text-[var(--wati-text-error-default,#d92d20)]">
+              {errors.map((f) => `${f} is required`).join(' · ')}
+            </p>
+          )}
+
+          <div className="flex items-center gap-[8px] border-t border-[#e7e9e8] px-[16px] py-[10px]">
+            {confirming ? <>
+              <p className="mr-auto text-[14px] leading-[20px] font-medium text-[#1b1d1c]">Discard this ticket?</p>
+              <Button variant="outline" size="sm" onClick={() => { setConfirming(false); titleRef.current?.focus(); }}>Keep editing</Button>
+              <Button variant="destructive" size="sm" onClick={onClose}>Discard</Button>
+            </> : <>
+              <p className="mr-auto text-[12px] leading-[18px] text-[#848a86]">{form.follows ? 'Assignee follows the conversation' : ''}</p>
+              <Button variant="outline" size="sm" onClick={requestClose}>Cancel</Button>
+              <Button size="sm" onClick={create}>
+                Create ticket
+                <kbd className="ml-[4px] rounded-[4px] bg-white/20 px-[4px] text-[11px] font-normal">⌘↵</kbd>
+              </Button>
+            </>}
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+/** A category, searched across every level: "Orders › Exchange › Size". */
+function CategoryPicker({ value, onPick, disabled }: { value: Ticket['category']; onPick: (p: Ticket['category']) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" disabled={disabled} className={`${TRIGGER} flex items-center justify-between gap-2 rounded-md text-left disabled:pointer-events-none`}>
+          <span className={`truncate ${value[0] ? '' : 'text-[#a3a8a5]'}`}>{value[0] ? pathLabel(value) : 'Select'}</span>
+          <ChevronDown className="size-4 shrink-0 opacity-50" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[280px] p-0 overflow-hidden rounded-[10px]">
+        <Command>
+          <CommandInput placeholder="Search categories" />
+          <CommandList>
+            <CommandEmpty>No categories found</CommandEmpty>
+            {CATEGORY_PATHS.map((p) => (
+              <CommandItem key={pathLabel(p)} value={pathLabel(p)} onSelect={() => { onPick(p); setOpen(false); }}>
+                <span className="truncate">{pathLabel(p)}</span>
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * The Tickets section of the contact panel (R1.13, R2.4). The conversation's
+ * current ticket is worked on right here: status, assignee and category, as in
+ * a help desk's side panel. Below it, the customer's other open tickets.
+ */
+export function ConversationTickets({ current, others, onOpen, onStatus, onAssignee, onCategory }: {
+  current?: Ticket;
+  /** The contact's other open tickets, from any conversation. */
+  others: Ticket[];
+  onOpen: (t: Ticket) => void;
+  onStatus: (t: Ticket, name: string) => void;
+  onAssignee: (t: Ticket, name: string) => void;
+  onCategory: (t: Ticket, path: Ticket['category']) => void;
+}) {
+  return (
+    <div className="flex flex-col">
+      {current ? (
+        <div className="flex flex-col" data-testid="current-ticket">
+          <Row label="Ticket">
+            <TicketLink ticket={current} onOpen={onOpen} />
+          </Row>
+          <Row label="Status">
+            <StatusSelect plain ticket={current} onPick={(name) => name !== statusName(current) && onStatus(current, name)} />
+          </Row>
+          <Row label="Assignee">
+            <AssigneePicker value={current.assignee} onPick={(name) => name !== current.assignee && onAssignee(current, name)} />
+          </Row>
+          <Row label="Category">
+            <CategoryPicker value={current.category} onPick={(p) => onCategory(current, p)} />
+          </Row>
+        </div>
+      ) : (
+        <p className="text-[13px] leading-[20px] text-[#848a86]">No open ticket on this conversation</p>
+      )}
+      {others.map((t, i) => (
+        <Row key={t.id} label={i === 0 ? 'Also open' : ''}>
+          <TicketLink ticket={t} onOpen={onOpen} />
+        </Row>
+      ))}
+    </div>
+  );
+}
+
+/** "#1039 Change delivery address…" as a link to the ticket, for a value column. */
+function TicketLink({ ticket, onOpen }: { ticket: Ticket; onOpen: (t: Ticket) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(ticket)}
+      title={ticket.title}
+      className="group flex h-8 w-[calc(100%+16px)] -mx-2 items-center gap-1 rounded-md px-2 text-left hover:bg-[#f6f7f6]"
+    >
+      <span className="shrink-0 text-muted-foreground">{ticket.id.replace('TKT-', '#')}</span>
+      <span className="min-w-0 flex-1 truncate group-hover:underline">{ticket.title}</span>
+      <ArrowUpRight className="size-4 shrink-0 text-[#848a86] opacity-0 group-hover:opacity-100" aria-hidden />
+    </button>
+  );
+}
+
+// --- The three columns ----------------------------------------------------------
+
+export function TicketsView({
+  tickets, listTickets, setTickets, listTitle, selectedId, onSelect, onToggleSidebar, isDetailsOpen, onToggleDetails, onOpenConversation, conversationOf, onNew, onActivity,
+}: {
+  /** Edits and comments, for the linked conversation's history (R2.6). */
+  onActivity?: (ticket: Ticket, event: { action: string; value?: string }) => void;
+  /** The list's plus: opens the quick-create card. */
+  onNew: () => void;
+  isDetailsOpen: boolean;
+  onToggleDetails: () => void;
+  /** Every ticket; the selected one stays open even after it leaves the view. */
+  tickets: Ticket[];
+  /** The tickets in the current view. */
+  listTickets: Ticket[];
+  setTickets: React.Dispatch<React.SetStateAction<Ticket[]>>;
+  listTitle: string;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onToggleSidebar: () => void;
+  onOpenConversation: (conversationId: string) => void;
+  conversationOf: (conversationId: string) => { assignee: string; status: string } | undefined;
+}) {
+  const ticket = tickets.find((t) => t.id === selectedId) ?? null;
+  const others = ticket
+    ? tickets
+      .filter((t) => t.contactName === ticket.contactName && t.id !== ticket.id)
+      .sort((a, b) => Number(isOpen(b.status)) - Number(isOpen(a.status)))
+    : [];
+
+  const update = (patch: Partial<Ticket>, event?: NewEvent) => {
+    if (!ticket) return;
+    setTickets((all) => all.map((t) => t.id !== ticket.id ? t : {
+      ...t,
+      ...patch,
+      activity: event ? [...t.activity, { kind: 'event' as const, id: `e${Date.now()}`, by: ME, at: nowLabel(), ...event }] : t.activity,
+    }));
+    if (event) onActivity?.(ticket, event);
+  };
+
+  const comment = (text: string) => {
+    if (!ticket) return;
+    // Anyone mentioned starts following the ticket.
+    const mentioned = TEAMMATES.filter((n) => text.includes(`@${n}`) && n !== ME);
+    setTickets((all) => all.map((t) => t.id !== ticket.id ? t : {
+      ...t,
+      activity: [...t.activity, { kind: 'comment' as const, id: `c${Date.now()}`, by: ME, text, at: nowLabel() }],
+      followers: [...t.followers, ...mentioned.filter((n) => !t.followers.includes(n))],
+    }));
+    onActivity?.(ticket, { action: 'commented on this ticket' });
+  };
+
+  return (
+    <ResizablePanelGroup direction="horizontal" className="flex-1">
+      <ResizablePanel id="ticket-list" order={1} defaultSize={25} minSize={20} maxSize={35}>
+        <div className="h-full flex flex-col">
+        <div className="flex-1 min-h-0">
+        <TicketList
+          tickets={listTickets}
+          title={listTitle}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          onToggleSidebar={onToggleSidebar}
+          onNew={onNew}
+        />
+        </div>
+        </div>
+      </ResizablePanel>
+      <ResizableHandle />
+      <ResizablePanel id="ticket" order={2} defaultSize={50} minSize={35}>
+        {ticket ? (
+          <TicketDetail
+            key={ticket.id}
+            ticket={ticket}
+            others={others}
+            onSelectTicket={onSelect}
+            isDetailsOpen={isDetailsOpen}
+            onToggleDetails={onToggleDetails}
+            onChange={(p) => update(p)}
+            onComment={comment}
+            onOpenConversation={() => ticket.conversationId && onOpenConversation(ticket.conversationId)}
+          />
+        ) : (
+          <div className="h-full flex items-center justify-center bg-gray-50">
+            <p className="text-gray-500">Select a ticket</p>
+          </div>
+        )}
+      </ResizablePanel>
+      {isDetailsOpen && <>
+      <ResizableHandle />
+      <ResizablePanel id="ticket-details" order={3} defaultSize={25} minSize={20} maxSize={35}>
+        {ticket ? (
+          <TicketProperties
+            key={ticket.id}
+            ticket={ticket}
+            conversation={ticket.conversationId ? conversationOf(ticket.conversationId) : undefined}
+            onSet={(key, value, event) => update({ [key]: value } as Partial<Ticket>, event)}
+            onChange={(p) => update(p)}
+            onOpenConversation={() => ticket.conversationId && onOpenConversation(ticket.conversationId)}
+            onOpenContact={() => onOpenConversation(ticket.contactId)}
+          />
+        ) : (
+          <div className="h-full bg-gray-50 border-l border-gray-200" />
+        )}
+      </ResizablePanel>
+      </>}
+    </ResizablePanelGroup>
+  );
+}
+
+export default TicketsView;

@@ -1,0 +1,169 @@
+import type { TicketView } from '../data/tickets';
+
+// The simulation console's use cases. Each one resets the demo data, then
+// puts the prototype in the state that shows the case, so they can be shown
+// in any order. The walkthrough plays them in the order listed here.
+
+/** What a use case can do to the prototype. TeamInbox implements it. */
+export interface Sim {
+  /** Back to the seeded tickets and conversations, nothing open. */
+  reset: () => void;
+  showTickets: (view: TicketView, ticketId?: string) => void;
+  showConversation: (conversationId: string) => void;
+  /** The quick-create card: from a message, for a whole conversation, or (no id) from the ticket list. */
+  createTicket: (conversationId?: string, messageId?: string) => void;
+  assignConversation: (conversationId: string, to: string) => void;
+  setTicketStatus: (ticketId: string, status: string) => void;
+  reply: (conversationId: string, text: string) => void;
+  /** Choose Solved in the conversation header. */
+  solveConversation: (conversationId: string) => void;
+}
+
+export interface UseCase {
+  id: string;
+  group: string;
+  title: string;
+  /** The talking points, said while it's on screen. */
+  points: string[];
+  run: (sim: Sim) => void;
+}
+
+export const USE_CASES: UseCase[] = [
+  // --- Tickets module ---------------------------------------------------------
+  {
+    id: 'views',
+    group: 'Tickets module',
+    title: 'Ticket list and views',
+    points: [
+      'Tickets sit next to Team Inbox, one tab away.',
+      'Views: My open, All open, Unassigned, Overdue, All tickets.',
+      'Each row shows contact, priority, due date and assignee.',
+    ],
+    run: (sim) => sim.showTickets('All open', 'TKT-1042'),
+  },
+  {
+    id: 'detail',
+    group: 'Tickets module',
+    title: 'Ticket details and activity',
+    points: [
+      'Status, priority, assignee, due date, category and custom fields.',
+      'Activity keeps every change and internal comment, with @mentions.',
+      'The linked conversation and its source message are one click away.',
+    ],
+    run: (sim) => sim.showTickets('All open', 'TKT-1041'),
+  },
+  {
+    id: 'overdue',
+    group: 'Tickets module',
+    title: 'Overdue tickets',
+    points: [
+      'Open tickets past their due date collect in Overdue.',
+      'The due date turns red in the list.',
+    ],
+    run: (sim) => sim.showTickets('Overdue'),
+  },
+  {
+    id: 'create-list',
+    group: 'Tickets module',
+    title: 'Create a ticket from the list',
+    points: [
+      'No conversation to start from, so the card asks for the contact and number.',
+      'Title and contact are required; the rest can wait.',
+    ],
+    run: (sim) => { sim.showTickets('All open'); sim.createTicket(); },
+  },
+
+  // --- In the conversation ----------------------------------------------------
+  {
+    id: 'create-message',
+    group: 'In the conversation',
+    title: 'Create a ticket from a message',
+    points: [
+      'Hover a message, open its menu, Create ticket.',
+      'The message is quoted and becomes the title.',
+      'Assignee follows the conversation until someone changes it.',
+    ],
+    run: (sim) => { sim.showConversation('helena'); sim.createTicket('helena', 'h0'); },
+  },
+  {
+    id: 'create-conversation',
+    group: 'In the conversation',
+    title: 'Ticket for the whole conversation',
+    points: [
+      'The + in the contact panel’s Tickets section.',
+      'No message is quoted; the title starts from the last customer message.',
+    ],
+    run: (sim) => { sim.showConversation('sofia'); sim.createTicket('sofia'); },
+  },
+  {
+    id: 'no-ticket',
+    group: 'In the conversation',
+    title: 'Conversation without a ticket',
+    points: ['Most chats never need a ticket. The panel says so in one line.'],
+    run: (sim) => sim.showConversation('sofia'),
+  },
+  {
+    id: 'current',
+    group: 'In the conversation',
+    title: 'Current ticket in the contact panel',
+    points: [
+      'The newest open ticket is the current one.',
+      'Status, assignee and category change right here, without leaving the chat.',
+    ],
+    run: (sim) => sim.showConversation('daniel'),
+  },
+  {
+    id: 'several',
+    group: 'In the conversation',
+    title: 'Several open tickets on one chat',
+    points: [
+      'Mira asked for two things: an address change and a GST invoice.',
+      'Each is its own ticket. The newest is current, the other is listed below.',
+    ],
+    run: (sim) => sim.showConversation('mira'),
+  },
+  {
+    id: 'follows',
+    group: 'In the conversation',
+    title: 'Reassign the chat, the ticket follows',
+    points: [
+      'Ananya’s chat goes from Sales team to Jeff He.',
+      'Her ticket follows: assigned to Jeff He and moved to In progress.',
+      'A ticket assigned by hand keeps its own assignee.',
+    ],
+    run: (sim) => { sim.showConversation('ananya'); sim.assignConversation('ananya', 'Jeff He'); },
+  },
+  {
+    id: 'history',
+    group: 'In the conversation',
+    title: 'Ticket changes in the chat history',
+    points: [
+      'Daniel’s ticket moves to Waiting on customer from the panel.',
+      'The change is written into the conversation as a system line.',
+    ],
+    run: (sim) => { sim.showConversation('daniel'); sim.setTicketStatus('TKT-1041', 'Waiting on customer'); },
+  },
+  {
+    id: 'reply-feed',
+    group: 'In the conversation',
+    title: 'Replies land in the ticket’s activity',
+    points: [
+      'A reply sent while a ticket is current is added to that ticket’s activity.',
+      'Whoever opens the ticket sees what the customer was told.',
+    ],
+    run: (sim) => {
+      sim.reply('daniel', 'Size L is in stock. I’ve sent you an exchange label.');
+      sim.showTickets('All open', 'TKT-1041');
+    },
+  },
+  {
+    id: 'solve',
+    group: 'In the conversation',
+    title: 'Solve the chat with tickets open',
+    points: [
+      'Choosing Solved lists the chat’s open tickets, all ticked.',
+      'Untick any that still need work; solving the chat solves the rest.',
+    ],
+    run: (sim) => { sim.showConversation('mira'); sim.solveConversation('mira'); },
+  },
+];
