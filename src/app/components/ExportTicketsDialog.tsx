@@ -47,17 +47,17 @@ function ColumnGroup({ title, columns, picked, setPicked }: {
   if (!columns.length) return null;
   const all = columns.every((c) => picked.has(c.id));
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-[12px] font-medium text-black/55">{title}</p>
-        <button type="button" className="text-[12px] text-[#1a9e4b] hover:underline"
+        <p className="text-[13px] font-medium text-black/55">{title}</p>
+        <button type="button" className="text-[13px] text-[#1a9e4b] hover:underline"
           onClick={() => setPicked((s) => { const x = new Set(s); columns.forEach((c) => (all ? x.delete(c.id) : x.add(c.id))); return x; })}>
           {all ? 'Clear' : 'Select all'}
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-[14px]">
         {columns.map((c) => (
-          <label key={c.id} className="flex items-center gap-2 text-[13px] text-[#1b1d1c]">
+          <label key={c.id} className="flex cursor-pointer items-center gap-[10px] text-[14px] leading-5 text-[#1b1d1c]">
             <Checkbox checked={picked.has(c.id)}
               onCheckedChange={(v) => setPicked((s) => { const x = new Set(s); if (v === true) x.add(c.id); else x.delete(c.id); return x; })} />
             {c.label}
@@ -112,35 +112,35 @@ export function ExportTicketsDialog({ open, onOpenChange, view, inView, inList }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] gap-5">
-        <DialogHeader><DialogTitle className="text-base font-medium">Export tickets</DialogTitle></DialogHeader>
+      <DialogContent className="sm:max-w-[520px] gap-6 p-7">
+        <DialogHeader><DialogTitle className="text-[18px] font-medium leading-7">Export tickets</DialogTitle></DialogHeader>
 
         {narrowed ? (
-          <RadioGroup value={scope} onValueChange={(v) => setScope(v as 'list' | 'view')} className="gap-2">
-            <label className="flex items-center gap-2 text-[13px] text-[#1b1d1c]">
+          <RadioGroup value={scope} onValueChange={(v) => setScope(v as 'list' | 'view')} className="gap-3">
+            <label className="flex cursor-pointer items-center gap-[10px] text-[14px] text-[#1b1d1c]">
               <RadioGroupItem value="list" /> Tickets shown in the list ({inList.length})
             </label>
-            <label className="flex items-center gap-2 text-[13px] text-[#1b1d1c]">
+            <label className="flex cursor-pointer items-center gap-[10px] text-[14px] text-[#1b1d1c]">
               <RadioGroupItem value="view" /> All tickets in {view} ({inView.length})
             </label>
           </RadioGroup>
         ) : (
-          <p className="text-[13px] text-[#1b1d1c]">{inView.length} {inView.length === 1 ? 'ticket' : 'tickets'} in {view}</p>
+          <p className="text-[14px] text-[#1b1d1c]">{inView.length} {inView.length === 1 ? 'ticket' : 'tickets'} in {view}</p>
         )}
 
-        <div className="flex max-h-[320px] flex-col gap-4 overflow-y-auto rounded-[12px] bg-[#f6f7f6] p-4">
+        <div className="flex max-h-[min(440px,55vh)] flex-col gap-6 overflow-y-auto rounded-[12px] bg-[#f6f7f6] px-5 py-5">
           <ColumnGroup title="Ticket" columns={TICKET_COLUMNS} picked={picked} setPicked={setPicked} />
           <ColumnGroup title="Contact" columns={CONTACT_COLUMNS} picked={picked} setPicked={setPicked} />
           <ColumnGroup title="Ticket fields" columns={fieldColumns} picked={picked} setPicked={setPicked} />
         </div>
 
         {left > 0 && (
-          <p className="text-[12px] text-black/55">
+          <p className="text-[13px] text-black/55">
             {left} {left === 1 ? 'ticket is' : 'tickets are'} marked No action needed and won’t be exported.
           </p>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="pt-1">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={exportCsv} disabled={!chosen.length || !rows.length}>Export CSV</Button>
         </DialogFooter>
