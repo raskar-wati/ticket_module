@@ -693,16 +693,18 @@ function TicketDetail({
             </>}
           </DropdownMenuContent>
         </DropdownMenu>
-        {/* Same toggle as the conversation header: shows or hides Details. */}
-        <button
-          type="button"
+        {/* Shows or hides Details; the same button as the list's sidebar toggle. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 shrink-0"
           onClick={onToggleDetails}
           title={isDetailsOpen ? 'Hide details' : 'Show details'}
+          aria-label={isDetailsOpen ? 'Hide details' : 'Show details'}
           aria-pressed={isDetailsOpen}
-          className={`shrink-0 flex size-[24px] items-center justify-center rounded p-1 transition-all duration-200 ${isDetailsOpen ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
         >
-          <PanelRight className="w-4 h-4 text-[#505451]" />
-        </button>
+          <PanelRight className="w-4 h-4" />
+        </Button>
       </div>
 
       <div className="flex-1 overflow-y-auto">
