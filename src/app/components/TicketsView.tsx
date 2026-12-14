@@ -876,7 +876,7 @@ function Row({ label, children, required, error }: React.PropsWithChildren<{ lab
   return (
     <div className="flex flex-col w-full">
       <div className="flex items-center gap-2 w-full min-h-8">
-        <span className={`w-[40%] max-w-[96px] shrink-0 truncate text-sm ${error ? 'text-[var(--wati-text-error-default)]' : 'text-muted-foreground'}`} title={label}>
+        <span className={`w-[40%] max-w-[96px] shrink-0 truncate text-[12px] leading-[20px] ${error ? 'text-[var(--wati-text-error-default)]' : 'text-muted-foreground'}`} title={label}>
           {label}{required && <span aria-hidden> *</span>}
         </span>
         <div className="min-w-0 flex-1 text-sm text-foreground">{children}</div>
