@@ -506,7 +506,14 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
     <div className="flex items-center gap-[6px] text-xs text-[#848a86]">
       <StickyNote className="size-[13px]" />
       <span className="font-medium text-[#505451]">Note</span>
-      <span>· Only your team sees this</span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="flex text-[#a3a8a5] transition-colors hover:text-[#353735]" onClick={(e) => e.stopPropagation()}>
+            <Info className="size-3.5" aria-label="Only your team sees this" />
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top">Only your team sees this</TooltipContent>
+      </Tooltip>
     </div>
   );
   if (editing) {
