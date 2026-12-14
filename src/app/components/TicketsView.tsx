@@ -3,7 +3,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ArrowUpRight, CalendarDays, Download, Check, ChevronDown, ChevronsUpDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
-import { showSuccessToast } from './HarmonyToast';
+import { showInfoToast, showSuccessToast } from './HarmonyToast';
 import { Button } from './ui/button';
 import { Calendar } from './ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -334,9 +334,9 @@ function Followers({ ticket, onChange }: { ticket: Ticket; onChange: (patch: Par
         </PopoverContent>
       </Popover>
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
-        className="h-7 px-2 text-xs"
+        className="h-7 px-2 text-[13px] text-[#505451] hover:text-[#1b1d1c]"
         onClick={() => set(following ? ticket.followers.filter((x) => x !== ME) : [...ticket.followers, ME])}
       >
         {following ? 'Following' : 'Follow'}
@@ -587,7 +587,7 @@ export function CustomerTickets({ tickets, onSelect }: { tickets: Ticket[]; onSe
 }
 
 function TicketDetail({
-  ticket, others, onSelectTicket, isDetailsOpen, onToggleDetails, onChange, onComment, onOpenConversation,
+  ticket, others, onSelectTicket, isDetailsOpen, onToggleDetails, onChange, onComment, onOpenConversation, onStatus,
   onEditComment, onDeleteComment, onNote, onNoActionNeeded, onDelete, onRestore,
 }: {
   ticket: Ticket;
@@ -595,6 +595,8 @@ function TicketDetail({
   onDeleteComment: (id: string) => void;
   onNote: (text: string) => void;
   onNoActionNeeded: () => void;
+  /** Picks a status from the header menu. */
+  onStatus: (name: string) => void;
   onDelete: () => void;
   onRestore: () => void;
   isDetailsOpen: boolean;
@@ -665,7 +667,8 @@ function TicketDetail({
         </p>
         <Followers ticket={ticket} onChange={onChange} />
         {ticket.noActionNeeded && <span className="shrink-0 text-xs text-[#848a86]">No action needed</span>}
-        <StatusBadge status={ticket.status} name={statusName(ticket)} />
+        {/* Status menu, as in the conversation header: changes it with Details closed (R1.11) */}
+        <StatusSelect boxed ticket={ticket} disabled={locked} onPick={onStatus} />
         {/* Marking and deleting (R1.6) */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -917,12 +920,13 @@ function PickSelect<T extends string>({ value, options, onChange, render, placeh
  * info icon carrying the admin's description. New and Closed are set by the
  * system, so they can't be picked; the trigger still shows them.
  */
-function StatusSelect({ ticket, onPick, disabled, plain }: { ticket: Ticket; onPick: (name: string) => void; disabled?: boolean; /** Icon and text, no pill: for label-and-value columns. */ plain?: boolean }) {
+function StatusSelect({ ticket, onPick, disabled, plain, boxed }: { ticket: Ticket; onPick: (name: string) => void; disabled?: boolean; /** Icon and text, no pill: for label-and-value columns. */ plain?: boolean; /** The conversation header's bordered status box. */ boxed?: boolean }) {
   const current = statusName(ticket);
   return (
     <Select value={current} onValueChange={onPick} disabled={disabled}>
-      <SelectTrigger className={TRIGGER}>
-        {plain ? (
+      <SelectTrigger aria-label={boxed ? 'Ticket status' : undefined}
+        className={boxed ? 'h-8 w-auto max-w-[200px] shrink-0 gap-2 rounded-[5px] border-[#e7e9e8] bg-white px-2 text-sm font-semibold text-[#353735] shadow-none hover:bg-[#f6f7f6] [&_svg]:!text-[#1b1d1c]' : TRIGGER}>
+        {plain || boxed ? (
           <span className="flex min-w-0 items-center gap-2">
             <StatusIcon status={ticket.status} label={current} className="size-4 shrink-0" />
             <span className="truncate">{current}</span>
@@ -1669,6 +1673,19 @@ export function TicketsView({
     }));
     if (event) onActivity?.(ticket, event);
   };
+  // Status from the ticket header. Solving with required fields empty (R9.7)
+  // stops, says what's missing and opens Details, where they're marked.
+  const pickStatus = (name: string) => {
+    if (!ticket || name === statusName(ticket)) return;
+    const opt = STATUS_OPTIONS.find((o) => o.name === name)!;
+    const missing = missingRequired(ticket, 'solve');
+    if (opt.category === 'Solved' && missing.length) {
+      showInfoToast(`Fill in ${missing.join(', ')} to solve this ticket`);
+      if (!isDetailsOpen) onToggleDetails();
+      return;
+    }
+    update({ status: opt.category, statusName: opt.isDefault ? undefined : name }, { icon: 'status', action: 'changed status to', value: name });
+  };
   const editActivity = (fn: (items: ActivityItem[]) => ActivityItem[]) =>
     ticket && setTickets((all) => all.map((t) => (t.id !== ticket.id ? t : { ...t, activity: fn(t.activity) })));
   const editComment = (id: string, text: string) =>
@@ -1741,6 +1758,7 @@ export function TicketsView({
             onDeleteComment={deleteComment}
             onNote={saveNote}
             onNoActionNeeded={noActionNeeded}
+            onStatus={pickStatus}
             onDelete={remove}
             onRestore={() => restoreById(ticket.id)}
             onOpenConversation={() => ticket.conversationId && onOpenConversation(ticket.conversationId)}
