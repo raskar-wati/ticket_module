@@ -499,14 +499,14 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
       </button>
     );
   }
+  // A plain block, like the description: the note is the ticket's current
+  // state, edited in place. Yellow is kept for comments (R1.8, R1.12).
   return (
-    <div className="mt-3 rounded-[10px] bg-[var(--wati-surface-warning-subtle)] px-3 py-2">
-      <div className="flex items-center gap-[6px] text-xs text-[#9a5b00]">
+    <div className="mt-4">
+      <div className="flex items-center gap-[6px] text-xs text-[#848a86]">
         <StickyNote className="size-[13px]" />
-        <span className="font-medium">Note</span>
-        {ticket.note && !editing && <span className="text-[#9a5b00]/80">· {who(ticket.note.by)} · {ticket.note.at}</span>}
-        <span className="flex-1" />
-        <span className="text-[#9a5b00]/80">Only your team sees this</span>
+        <span className="font-medium text-[#505451]">Note</span>
+        <span>· Only your team sees this</span>
       </div>
       {editing ? (
         <div className="mt-[6px] flex flex-col gap-2">
@@ -519,20 +519,24 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
               if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); }
             }}
             rows={Math.max(2, Math.ceil(draft.length / 80))}
-            placeholder="Where this stands now"
+            placeholder="Where this stands now, for whoever picks it up next"
             aria-label="Note"
-            className="w-full resize-none rounded-md border border-[#e7e9e8] bg-white px-2 py-1 text-sm text-[#353735] outline-none placeholder:text-[#a3a8a5] focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
+            className="w-full resize-none rounded-md border border-[#e7e9e8] bg-white px-2 py-[6px] text-sm leading-[20px] text-[#353735] outline-none placeholder:text-[#a3a8a5] focus:border-[var(--wati-border-primary-default)]"
           />
           <div className="flex justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
+            <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
             <Button size="sm" onClick={save}>Save</Button>
           </div>
         </div>
       ) : (
-        <button type="button" disabled={locked} onClick={() => { setDraft(ticket.note?.text ?? ''); setEditing(true); }}
-          className="mt-[2px] block w-full text-left text-sm text-[#353735] whitespace-pre-wrap disabled:cursor-default">
-          {ticket.note?.text}
-        </button>
+        <>
+          <button type="button" disabled={locked} onClick={() => { setDraft(ticket.note?.text ?? ''); setEditing(true); }}
+            title={locked ? undefined : 'Edit note'}
+            className="mt-[2px] -mx-2 block w-[calc(100%+16px)] rounded-md px-2 py-1 text-left text-sm leading-[20px] text-[#353735] whitespace-pre-wrap hover:bg-[#f6f7f6] disabled:cursor-default disabled:hover:bg-transparent">
+            {ticket.note?.text}
+          </button>
+          {ticket.note && <p className="mt-[2px] text-xs text-[#a3a8a5]">Edited by {who(ticket.note.by)} · {ticket.note.at}</p>}
+        </>
       )}
     </div>
   );
@@ -643,21 +647,23 @@ function TicketDetail({
     <div className="relative flex flex-col h-full bg-white">
       {/* Which ticket, whose, and whether they have others */}
       <div className={`${HEADER} gap-3 px-6`}>
-        <p className="flex items-center gap-[6px] min-w-0 flex-1 text-sm text-[#848a86] whitespace-nowrap">
+        <p className="flex items-center gap-[6px] min-w-0 flex-1 overflow-hidden text-sm text-[#848a86] whitespace-nowrap">
           <span className="font-medium text-[#1b1d1c]">{ticket.id}</span>
           <span>·</span>
-          <span className="truncate">{ticket.contactName}</span>
+          <span className="truncate min-w-[48px]" title={ticket.contactName}>{ticket.contactName}</span>
           {others.length > 0 && (
             <Popover open={othersOpen} onOpenChange={setOthersOpen}>
               <PopoverTrigger asChild>
                 <button
                   type="button"
+                  title={openOthers > 0 ? `${openOthers} more open ${openOthers === 1 ? 'ticket' : 'tickets'} from ${ticket.contactName}` : `${others.length} past ${others.length === 1 ? 'ticket' : 'tickets'} from ${ticket.contactName}`}
+                  aria-label={openOthers > 0 ? `${openOthers} more open` : `${others.length} past`}
                   className={`ml-1 shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-[1px] text-xs font-medium ${
                     openOthers > 0 ? 'bg-[var(--wati-surface-warning-subtle)] text-[#9a5b00]' : 'bg-[#f6f7f6] text-[#505451]'
                   } hover:brightness-95`}
                 >
                   <Ticket_ className="size-3" />
-                  {openOthers > 0 ? `${openOthers} more open` : `${others.length} past`}
+                  +{openOthers > 0 ? openOthers : others.length}
                 </button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-[320px] p-3">
@@ -929,7 +935,7 @@ function StatusSelect({ ticket, onPick, disabled, plain, boxed }: { ticket: Tick
   return (
     <Select value={current} onValueChange={onPick} disabled={disabled}>
       <SelectTrigger aria-label={boxed ? 'Ticket status' : undefined}
-        className={boxed ? 'h-8 w-auto max-w-[200px] shrink-0 gap-2 rounded-[5px] border-[#e7e9e8] bg-white px-2 text-sm font-semibold text-[#353735] shadow-none hover:bg-[#f6f7f6] [&_svg]:!text-[#1b1d1c]' : TRIGGER}>
+        className={boxed ? 'h-8 w-auto max-w-[180px] shrink-0 gap-2 rounded-[5px] border-[#e7e9e8] bg-white px-2 text-sm font-semibold text-[#353735] shadow-none hover:bg-[#f6f7f6] [&_svg]:!text-[#1b1d1c]' : TRIGGER}>
         {plain || boxed ? (
           <span className="flex min-w-0 items-center gap-2">
             <StatusIcon status={ticket.status} label={current} className="size-4 shrink-0" />
