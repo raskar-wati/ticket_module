@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowUpRight, Headset, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { showInfoToast, showSuccessToast } from './HarmonyToast';
@@ -122,16 +122,11 @@ function AssigneeAvatar({ name }: { name: string | null }) {
   return <Avatar name={name} />;
 }
 
-/** The assignee on a list row: the chat list's headset and the name, or Unassigned. */
+/** The assignee on a list row, by name at the row's end, or Unassigned. */
 function AssigneeName({ name }: { name: string | null }) {
-  const icon = !name ? <UserRound className="size-[13px]" />
-    : Object.values(AI_AGENTS).some((a) => a.name === name) ? <AstraLogo className="size-[13px]" variant="brand" />
-    : (TEAMS as readonly string[]).includes(name) ? <Users className="size-[13px]" />
-    : <Headset className="size-[13px]" />;
   return (
-    <span title={name ?? 'Unassigned'} className={`flex min-w-0 items-center gap-1 text-[12px] leading-[16px] ${name ? 'text-[#505451]' : 'text-[#a3a8a5]'}`}>
-      <span className="flex shrink-0 text-[#848a86]">{icon}</span>
-      <span className="truncate">{name ?? 'Unassigned'}</span>
+    <span title={name ?? 'Unassigned'} className={`ml-auto min-w-0 truncate text-right text-[12px] leading-[16px] ${name ? 'text-[#505451]' : 'text-[#a3a8a5]'}`}>
+      {name ?? 'Unassigned'}
     </span>
   );
 }
@@ -170,11 +165,11 @@ function TicketRow({ ticket, selected, onClick }: { ticket: Ticket; selected: bo
           </p>
           <div className="flex items-center gap-[10px]">
             <PriorityMark priority={ticket.priority} withLabel />
-            {/* Who has it, by name, as chats show it; a long name truncates. */}
-            <AssigneeName name={ticket.assignee} />
             {isOverdue(ticket) && due && (
-              <span className="ml-auto shrink-0 text-[12px] font-medium whitespace-nowrap text-[var(--wati-text-error-default)]">{due}</span>
+              <span className="shrink-0 text-[12px] font-medium whitespace-nowrap text-[var(--wati-text-error-default)]">{due}</span>
             )}
+            {/* Who has it, by name, at the row's end; a long name truncates. */}
+            <AssigneeName name={ticket.assignee} />
           </div>
         </div>
       </div>
