@@ -305,10 +305,11 @@ function Followers({ ticket, onChange }: { ticket: Ticket; onChange: (patch: Par
   const following = ticket.followers.includes(ME);
   const set = (followers: string[]) => onChange({ followers });
   return (
-    <div className="flex items-center gap-2 shrink-0">
+    // One control: the followers and Follow sit together, sharing a hover.
+    <div className="flex h-7 items-center shrink-0 rounded-md hover:bg-[#f6f7f6]">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button type="button" className="flex items-center -space-x-1 rounded-full p-[2px] hover:bg-[#f6f7f6]" aria-label="Followers" title="Followers">
+          <button type="button" className="flex h-7 items-center -space-x-1 rounded-l-md pl-[6px] pr-[2px] hover:bg-[#eceeed]" aria-label="Followers" title="Followers">
             {ticket.followers.length === 0 ? (
               <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-[var(--grey-400)] text-[#848a86]"><Plus className="size-3" /></span>
             ) : (
@@ -336,7 +337,7 @@ function Followers({ ticket, onChange }: { ticket: Ticket; onChange: (patch: Par
       <Button
         variant="ghost"
         size="sm"
-        className="h-7 px-2 text-[13px] text-[#505451] hover:text-[#1b1d1c]"
+        className="h-7 rounded-l-none pl-[6px] pr-2 text-[13px] text-[#505451] hover:bg-[#eceeed] hover:text-[#1b1d1c]"
         onClick={() => set(following ? ticket.followers.filter((x) => x !== ME) : [...ticket.followers, ME])}
       >
         {following ? 'Following' : 'Follow'}
