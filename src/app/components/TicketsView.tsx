@@ -511,9 +511,20 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
   );
   if (editing) {
     return (
-      <div className="mt-4">
-        {label}
-        <div className="mt-[6px] flex flex-col gap-2">
+      <div className="mt-3 -mx-2 rounded-md bg-[#f6f7f6] px-2 py-[6px]">
+        {/* Same box as at rest, with ✕ and ✓ in place of Cancel and Save */}
+        <div className="flex items-center gap-2">
+          <div className="flex-1">{label}</div>
+          <button type="button" onClick={() => setEditing(false)} aria-label="Cancel" title="Cancel (Esc)"
+            className="flex size-6 items-center justify-center rounded text-[#848a86] hover:bg-[#e7e9e8] hover:text-[#1b1d1c]">
+            <X className="size-4" />
+          </button>
+          <button type="button" onClick={save} aria-label="Save note" title="Save (⌘↩)"
+            className="flex size-6 items-center justify-center rounded text-[#1a9e4b] hover:bg-[#e9f7ee]">
+            <Check className="size-4" />
+          </button>
+        </div>
+        <div className="mt-[6px]">
           <textarea
             autoFocus
             value={draft}
@@ -527,10 +538,6 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
             aria-label="Note"
             className="w-full resize-none rounded-md border border-[#e7e9e8] bg-white px-2 py-[6px] text-sm leading-[20px] text-[#353735] outline-none placeholder:text-[#a3a8a5] focus:border-[var(--wati-border-primary-default)]"
           />
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
-            <Button size="sm" onClick={save}>Save</Button>
-          </div>
         </div>
       </div>
     );
