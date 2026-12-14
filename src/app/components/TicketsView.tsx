@@ -35,8 +35,8 @@ const HEADER = 'h-[56px] shrink-0 flex items-center border-b border-[#e7e9e8]';
 export function StatusBadge({ status, name }: { status: TicketStatus; name?: string }) {
   // Same shape as the conversation row's status label.
   return (
-    <span className={`inline-flex items-center rounded px-2 py-0.5 text-[12px] leading-[16px] font-medium whitespace-nowrap ${STATUS_STYLE[status]}`}>
-      {name ?? status}
+    <span className={`inline-flex min-w-0 max-w-full items-center rounded px-2 py-0.5 text-[12px] leading-[16px] font-medium whitespace-nowrap ${STATUS_STYLE[status]}`}>
+      <span className="truncate">{name ?? status}</span>
     </span>
   );
 }
@@ -879,7 +879,7 @@ function Row({ label, children, required, error }: React.PropsWithChildren<{ lab
         <span className={`w-[40%] max-w-[96px] shrink-0 truncate text-[12px] leading-[20px] ${error ? 'text-[var(--wati-text-error-default)]' : 'text-muted-foreground'}`} title={label}>
           {label}{required && <span aria-hidden> *</span>}
         </span>
-        <div className="min-w-0 flex-1 text-sm text-foreground">{children}</div>
+        <div className="prop-value min-w-0 flex-1 text-foreground">{children}</div>
       </div>
       {error && <p className="pl-[min(40%,96px)] ml-2 -mt-[2px] mb-1 text-xs text-[var(--wati-text-error-default)]">{label} is required</p>}
     </div>
