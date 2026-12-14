@@ -1201,18 +1201,12 @@ function TicketProperties({
         <Section title="Contact">
           <Row label="Name">{ticket.contactName}</Row>
           <Row label="Phone">{ticket.phone}</Row>
-          <button type="button" onClick={onOpenContact} className="self-start inline-flex items-center gap-1 text-xs font-medium text-[var(--info-dark)] hover:underline">
-            Edit in contact profile <ArrowUpRight className="size-3" />
-          </button>
         </Section>
 
         {ticket.conversationId && <Section title="Conversation">
           <Row label="Channel">{ticket.channel}</Row>
           {conversation && <Row label="Assignee">{conversation.assignee}</Row>}
           {conversation && <Row label="Status">{conversation.status}</Row>}
-          <button type="button" onClick={onOpenConversation} className="self-start inline-flex items-center gap-1 text-xs font-medium text-[var(--info-dark)] hover:underline">
-            Open conversation <ArrowUpRight className="size-3" />
-          </button>
         </Section>}
       </div>
     </div>
