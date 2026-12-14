@@ -385,7 +385,7 @@ export function sampleTickets(): Ticket[] {
 
 // --- Views -------------------------------------------------------------------
 
-export const TICKET_VIEWS = ['My open', 'All open', 'Unassigned', 'Overdue', 'All tickets', 'Deleted'] as const;
+export const TICKET_VIEWS = ['My open', 'All open', 'Unassigned', 'Overdue', 'All tickets', 'Deleted', 'Archived'] as const;
 export type TicketView = typeof TICKET_VIEWS[number];
 
 export const isOverdue = (t: Ticket) => !!t.dueAt && isOpen(t.status) && t.dueAt.getTime() < Date.now();
@@ -399,6 +399,8 @@ export function inView(t: Ticket, view: TicketView): boolean {
     case 'All open': return isOpen(t.status);
     case 'Unassigned': return !t.assignee && isOpen(t.status);
     case 'Overdue': return isOverdue(t);
+    // Archived tickets, until they close or are unarchived (R1.6).
+    case 'Archived': return !!t.noActionNeeded;
     default: return true;
   }
 }

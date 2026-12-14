@@ -22,7 +22,7 @@ import { WhatsAppCallsAnalytics } from './components/WhatsAppCallsAnalytics';
 import { VoipCallDetail } from './components/VoipCallDetail';
 import { VoipContactInfo } from './components/VoipContactInfo';
 import { VOIP_CALLS } from './data/voipCalls';
-import { ConversationLink, ConversationTickets, NewTicketForm, QuickCreateTicket, TicketsView, contactsOf, ticketFromForm } from './components/TicketsView';
+import { ConversationLink, ConversationTickets, NewTicketForm, QuickCreateTicket, Segment, TicketsView, contactsOf, matchesFilters, ticketFromForm } from './components/TicketsView';
 import { EventIcon, STATUS_OPTIONS, SYSTEM, missingRequired, resetTicketConfig, setTicketConfig, TICKET_VIEWS, Ticket, TicketNotification, TicketView, applyPatch, inView, isOpen, nextTicketId, nowLabel, runTimers, sampleNotifications, sampleTickets, watchersOf } from './data/tickets';
 import { ResolveConversationDialog } from './components/ResolveConversationDialog';
 import { Toaster, toast } from 'sonner';
@@ -317,16 +317,47 @@ function TeamInbox() {
   // Ticket access only (NF): no Team Inbox tab, no conversations.
   const [ticketsOnly, setTicketsOnly] = useState(false);
   const [tickets, setTickets] = useState<Ticket[]>(sampleTickets);
-  const [ticketView, setTicketView] = useState<TicketView>('All open');
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(() => sampleTickets().find((t) => inView(t, 'All open'))?.id ?? null);
-  const ticketViews = TICKET_VIEWS.map((name) => ({ name, count: tickets.filter((t) => inView(t, name)).length }));
-  const viewTickets = tickets.filter((t) => inView(t, ticketView));
+  // Lands on My open (R6.1).
+  const [ticketView, setTicketView] = useState<string>('My open');
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(() => sampleTickets().find((t) => inView(t, 'My open'))?.id ?? null);
+  // Custom filters saved from the filter dialog, as in Team Inbox; only their creator sees them.
+  const [ticketCustomViews, setTicketCustomViews] = useState<{ id: string; name: string; filters: Segment[]; oldFirst: boolean }[]>([]);
+  const inAnyView = (t: Ticket, view: string) => {
+    if ((TICKET_VIEWS as readonly string[]).includes(view)) return inView(t, view as TicketView);
+    const v = ticketCustomViews.find((c) => c.name === view);
+    return !!v && !t.deleted && matchesFilters(t, v.filters);
+  };
+  const countOf = (name: string) => tickets.filter((t) => inAnyView(t, name)).length;
+  const presets = TICKET_VIEWS.filter((v) => v !== 'Deleted' && v !== 'Archived');
+  const ticketViews = [
+    ...presets.map((name) => ({ name, count: countOf(name) })),
+    ...ticketCustomViews.map((c) => ({ name: c.name, count: countOf(c.name), customId: c.id })),
+    { name: 'Deleted', count: countOf('Deleted') },
+    { name: 'Archived', count: countOf('Archived') },
+  ];
+  const viewTickets = (() => {
+    const list = tickets.filter((t) => inAnyView(t, ticketView));
+    return ticketCustomViews.find((c) => c.name === ticketView)?.oldFirst ? [...list].reverse() : list;
+  })();
+  const saveTicketView = (name: string, filters: Segment[], oldFirst: boolean) => {
+    const unique = ticketCustomViews.some((c) => c.name === name) || (TICKET_VIEWS as readonly string[]).includes(name) ? `${name} 2` : name;
+    setTicketCustomViews((all) => [...all, { id: `v${Date.now()}`, name: unique, filters, oldFirst }]);
+    setTicketView(unique);
+    const first = tickets.find((t) => !t.deleted && matchesFilters(t, filters));
+    setSelectedTicketId(first?.id ?? null);
+    showSuccessToast(`Custom filter “${unique}” saved`);
+  };
+  const deleteTicketView = (id: string) => {
+    const v = ticketCustomViews.find((c) => c.id === id);
+    setTicketCustomViews((all) => all.filter((c) => c.id !== id));
+    if (v && v.name === ticketView) handleTicketViewChange('My open');
+  };
   // The quick-create card: from a message (with its conversation) or from the list.
   const [creating, setCreating] = useState<{ link?: ConversationLink } | null>(null);
   const openTicket = (t: Ticket) => {
     setAnalyticsOpen(false);
     setInboxMode('tickets');
-    if (!inView(t, ticketView)) setTicketView(t.deleted ? 'Deleted' : 'All open');
+    if (!inAnyView(t, ticketView)) setTicketView(t.deleted ? 'Deleted' : 'All tickets');
     setSelectedTicketId(t.id);
   };
   const createTicket = (form: NewTicketForm) => {
@@ -355,10 +386,9 @@ function TeamInbox() {
     };
   };
   const handleTicketViewChange = (view: string) => {
-    const v = view as TicketView;
-    setTicketView(v);
+    setTicketView(view);
     // Keep the open ticket if it's in the new view, else open the view's first.
-    const inNew = tickets.filter((t) => inView(t, v));
+    const inNew = tickets.filter((t) => inAnyView(t, view));
     if (!inNew.some((t) => t.id === selectedTicketId)) setSelectedTicketId(inNew[0]?.id ?? null);
   };
 
@@ -586,6 +616,7 @@ function TeamInbox() {
       setSelectedFilter('All Chats');
       setRightPanelOpen(true);
       setTicketsOnly(false);
+      setTicketCustomViews([]);
     },
     ticketAccessOnly: () => { setTicketsOnly(true); setInboxMode('tickets'); },
     showTickets: (view, id) => {
@@ -701,6 +732,7 @@ function TeamInbox() {
         ticketViews={ticketViews}
         selectedTicketView={ticketView}
         onTicketViewChange={handleTicketViewChange}
+        onTicketViewDelete={deleteTicketView}
       />
 
       {/* Main Content */}
@@ -722,6 +754,7 @@ function TeamInbox() {
             onActivity={logTicket}
             onOpenConversation={(id) => { setInboxMode('inbox'); setPage('handoff'); aiInbox.select(id); }}
             canSeeConversations={!ticketsOnly}
+            onSaveView={saveTicketView}
             conversationOf={(id) => {
               const c = aiInbox.conversations.find((x) => x.id === id);
               return c && { assignee: assigneeName(c.assignee), status: convStatus[c.id] ?? 'Open' };

@@ -48,7 +48,8 @@ export const USE_CASES: UseCase[] = [
     title: 'Ticket list and views',
     points: [
       'Tickets sit next to Team Inbox, one tab away.',
-      'Views: My open, All open, Unassigned, Overdue, All tickets.',
+      'Opens on My open. Views: My open, All open, Unassigned, Overdue, All tickets; Deleted and Archived below.',
+      'Filters can be saved as a custom filter, as in Team Inbox; it shows in the side nav.',
       'Each row shows contact, priority, due date and assignee.',
     ],
     run: (sim) => sim.showTickets('All open', 'TKT-1042'),

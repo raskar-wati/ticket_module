@@ -55,7 +55,8 @@ interface SidebarProps {
   /** Team Inbox shows conversations; Tickets shows ticket views instead. */
   mode?: 'inbox' | 'tickets';
   onModeChange?: (mode: 'inbox' | 'tickets') => void;
-  ticketViews?: { name: string; count: number }[];
+  ticketViews?: { name: string; count: number; customId?: string }[];
+  onTicketViewDelete?: (id: string) => void;
   selectedTicketView?: string;
   onTicketViewChange?: (view: string) => void;
 }
@@ -76,6 +77,7 @@ export function Sidebar({
   mode = 'inbox',
   onModeChange,
   ticketViews = [],
+  onTicketViewDelete,
   selectedTicketView,
   onTicketViewChange,
 }: SidebarProps) {
@@ -475,16 +477,37 @@ export function Sidebar({
                 {view.name === 'Deleted' && <div className="my-2 h-px bg-gray-200" />}
                 <button
                   onClick={() => onTicketViewChange?.(view.name)}
-                  className={`w-full flex items-center justify-between p-2 rounded-md text-xs transition-colors ${
+                  className={`group w-full flex items-center justify-between p-2 rounded-md text-xs transition-colors ${
                     selectedTicketView === view.name
                       ? 'bg-green-50 text-green-700'
                       : 'hover:bg-gray-50 text-gray-700'
                   }`}
                 >
-                  <span className="whitespace-nowrap">{view.name}</span>
-                  <Badge variant="secondary" className="text-xs min-w-6 h-5 flex items-center justify-center">
-                    {view.count.toString().padStart(2, '0')}
-                  </Badge>
+                  <span className="min-w-0 truncate whitespace-nowrap">{view.name}</span>
+                  {view.customId ? (
+                    /* A custom filter: delete appears on hover, as in Team Inbox */
+                    <span className="relative flex items-center">
+                      <Badge variant="secondary" className="text-xs min-w-6 h-5 flex items-center justify-center transition-transform duration-200 group-hover:-translate-x-[16px]">
+                        {view.count.toString().padStart(2, '0')}
+                      </Badge>
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (window.confirm(`Are you sure you want to delete the custom filter "${view.name}"?`)) onTicketViewDelete?.(view.customId!);
+                        }}
+                        className="absolute right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-0.5 hover:bg-red-100 rounded text-red-500 hover:text-red-700"
+                        title="Delete custom filter"
+                      >
+                        <X className="w-3 h-3" />
+                      </span>
+                    </span>
+                  ) : (
+                    <Badge variant="secondary" className="text-xs min-w-6 h-5 flex items-center justify-center">
+                      {view.count.toString().padStart(2, '0')}
+                    </Badge>
+                  )}
                 </button>
                 </React.Fragment>
               ))}

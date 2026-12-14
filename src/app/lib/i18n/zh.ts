@@ -84,6 +84,8 @@ export const ZH_PATTERNS: Pattern[] = [
 
   [/^(.+) ·$/, (m, tr) => `${tr(m[1])} ·`],
 
+  [/^Custom filter “(.+)” saved$/, (m) => `已保存自定义筛选“${m[1]}”`],
+
   // Settings rows built from a name
   [/^Rename (.+)$/, (m, tr) => `重命名“${tr(m[1])}”`],
   [/^Expand (.+)$/, (m, tr) => `展开“${tr(m[1])}”`],
@@ -161,6 +163,11 @@ export const ZH: Record<string, string> = {
   'Auto-solve and auto-close, three days later': '三天后自动解决和自动关闭',
   'No action needed': '无需处理',
   'Archive a ticket': '归档工单',
+  'Unarchive': '取消归档',
+  'unarchived this ticket': '取消归档了此工单',
+  'Save this as custom filter': '保存为自定义筛选',
+  'Enter filter name': '输入筛选名称',
+  'Delete custom filter': '删除自定义筛选',
   'Ticket access only': '仅工单权限',
   'Omar in the warehouse has ticket access, not inbox access.': '仓库的 Omar 只有工单权限，没有收件箱权限。',
   'Team Inbox opens straight on tickets, with no Team Inbox tab.': '团队收件箱直接打开工单，不显示“团队收件箱”标签。',
@@ -191,7 +198,8 @@ export const ZH: Record<string, string> = {
 
   // Talking points
   'Tickets sit next to Team Inbox, one tab away.': '工单就在团队收件箱旁边，切换一个标签即可。',
-  'Views: My open, All open, Unassigned, Overdue, All tickets.': '视图：我的未结、全部未结、未分配、已逾期、全部工单。',
+  'Opens on My open. Views: My open, All open, Unassigned, Overdue, All tickets; Deleted and Archived below.': '默认打开“我的未结”。视图：我的未结、全部未结、未分配、已逾期、全部工单；下方是“已删除”和“已归档”。',
+  'Filters can be saved as a custom filter, as in Team Inbox; it shows in the side nav.': '筛选条件可以像团队收件箱一样保存为自定义筛选，并显示在侧边导航中。',
   'Each row shows contact, priority, due date and assignee.': '每行显示联系人、优先级、截止日期和处理人。',
   'Status, priority, assignee, due date, category and custom fields.': '状态、优先级、处理人、截止日期、分类和自定义字段。',
   'Comments and History sit on their own tabs; comments take @mentions.': '评论和历史记录分别在各自的标签页中；评论支持 @提及。',

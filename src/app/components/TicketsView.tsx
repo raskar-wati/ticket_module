@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Archive, ArrowUpRight, Lock, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowUpRight, Lock, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { showInfoToast, showSuccessToast } from './HarmonyToast';
@@ -181,8 +181,9 @@ function TicketRow({ ticket, selected, onClick }: { ticket: Ticket; selected: bo
 const LIST_ICON = 'h-8 w-8 p-0 text-[#505451] hover:text-[#1b1d1c]';
 
 function TicketList({
-  tickets, title, selectedId, onSelect, onToggleSidebar, onNew,
+  tickets, title, selectedId, onSelect, onToggleSidebar, onNew, onSaveView,
 }: {
+  onSaveView?: (name: string, filters: Segment[], oldFirst: boolean) => void;
   tickets: Ticket[];
   title: string;
   selectedId: string | null;
@@ -286,12 +287,16 @@ function TicketList({
         <FilterDialog
           isOpen={filterOpen}
           onClose={() => setFilterOpen(false)}
-          onApply={(segs, oldFirst) => { setFilters(segs); setOldestFirst(oldFirst); }}
+          onApply={(segs, oldFirst, save, name) => {
+            // Saved as a custom filter: it joins the side nav and opens there.
+            if (save && name?.trim() && onSaveView) { setFilters([]); setOldestFirst(false); onSaveView(name.trim(), segs, oldFirst); return; }
+            setFilters(segs); setOldestFirst(oldFirst);
+          }}
           title="Filter Tickets"
           attributes={FILTER_ATTRIBUTES}
           valuesFor={filterValues()}
           oldFirstLabel="Show old tickets first"
-          allowSave={false}
+          allowSave={!!onSaveView}
         />
         <ExportTicketsDialog open={exporting} onOpenChange={setExporting} view={title} inView={tickets} inList={shown} />
         {shown.length === 0 && (
@@ -363,10 +368,10 @@ const filterValues = (): Record<string, { value: string; label: string }[]> => (
   'Ticket tag': TICKET_TAGS.map(opt),
   Type: ['Online', 'In store', 'Phone'].map(opt),
 });
-type Segment = { attribute: string; operation: string; value: string };
+export type Segment = { attribute: string; operation: string; value: string };
 
 /** Picks of one kind are OR'd, different kinds AND'd. The picked value sits in `operation`, as the dialog stores it. */
-function matchesFilters(t: Ticket, segments: Segment[]) {
+export function matchesFilters(t: Ticket, segments: Segment[]) {
   const value = (attr: string): string[] => {
     switch (attr) {
       case 'Status': return [statusName(t)];
@@ -689,9 +694,16 @@ function TicketDetail({
             {ticket.deleted ? (
               <DropdownMenuItem onSelect={onRestore}><RotateCcw className="size-4" /> Restore ticket</DropdownMenuItem>
             ) : <>
-              <DropdownMenuItem disabled={!isOpen(ticket.status)} onSelect={onNoActionNeeded}>
-                <Archive className="size-4" /> Archive
-              </DropdownMenuItem>
+              {ticket.noActionNeeded ? (
+                // Undone until it closes (R1.6); it goes back to In progress.
+                <DropdownMenuItem disabled={closed} onSelect={onNoActionNeeded}>
+                  <ArchiveRestore className="size-4" /> Unarchive
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem disabled={!isOpen(ticket.status)} onSelect={onNoActionNeeded}>
+                  <Archive className="size-4" /> Archive
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}><Trash2 className="size-4" /> Delete ticket</DropdownMenuItem>
             </>}
@@ -1648,8 +1660,10 @@ function TicketLink({ ticket, onOpen }: { ticket: Ticket; onOpen: (t: Ticket) =>
 // --- The three columns ----------------------------------------------------------
 
 export function TicketsView({
-  tickets, listTickets, setTickets, listTitle, selectedId, onSelect, onToggleSidebar, isDetailsOpen, onToggleDetails, onOpenConversation, conversationOf, onNew, onActivity, canSeeConversations = true,
+  tickets, listTickets, setTickets, listTitle, selectedId, onSelect, onToggleSidebar, isDetailsOpen, onToggleDetails, onOpenConversation, conversationOf, onNew, onActivity, canSeeConversations = true, onSaveView,
 }: {
+  /** Saves the list's filters as a custom filter in the side nav. */
+  onSaveView?: (name: string, filters: Segment[], oldFirst: boolean) => void;
   /** Off for people with ticket access only (NF): conversation details stay hidden (R9.6). */
   canSeeConversations?: boolean;
   /** Edits and comments, for the linked conversation's history (R2.6). */
@@ -1708,8 +1722,9 @@ export function TicketsView({
   };
   const saveNote = (text: string) =>
     update({ note: text ? { text, by: ME, at: nowLabel() } : undefined }, { icon: 'note', action: text ? 'updated the note' : 'cleared the note' });
-  const noActionNeeded = () =>
-    update({ status: 'Solved', statusName: undefined, noActionNeeded: true }, { icon: 'status', action: 'archived this ticket' });
+  const noActionNeeded = () => ticket && (ticket.noActionNeeded
+    ? update({ status: 'In progress', statusName: undefined, noActionNeeded: false }, { icon: 'status', action: 'unarchived this ticket' })
+    : update({ status: 'Solved', statusName: undefined, noActionNeeded: true }, { icon: 'status', action: 'archived this ticket' }));
   const remove = () => {
     if (!ticket) return;
     const t = ticket;
@@ -1750,6 +1765,7 @@ export function TicketsView({
           onSelect={onSelect}
           onToggleSidebar={onToggleSidebar}
           onNew={onNew}
+          onSaveView={onSaveView}
         />
         </div>
         </div>
