@@ -560,10 +560,6 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
   );
 }
 
-function Key({ children }: React.PropsWithChildren) {
-  return <kbd className="inline-flex items-center justify-center h-[18px] min-w-[18px] px-[4px] rounded-[4px] border border-[#e7e9e8] bg-white text-[11px] font-medium text-[#505451]">{children}</kbd>;
-}
-
 /** Other tickets from the same customer, open ones first. */
 export function CustomerTickets({ tickets, onSelect }: { tickets: Ticket[]; onSelect: (id: string) => void }) {
   return (
@@ -603,7 +599,6 @@ function TicketDetail({
   onComment: (text: string) => void;
   onOpenConversation: () => void;
 }) {
-  const [composing, setComposing] = useState(false);
   const comments = ticket.activity.filter((a): a is TicketComment => a.kind === 'comment');
   const events = ticket.activity.filter((a): a is TicketEvent => a.kind === 'event');
   // Opens on Comments when there are any; otherwise on History.
@@ -616,18 +611,18 @@ function TicketDetail({
   const endRef = React.useRef<HTMLDivElement>(null);
   const openOthers = others.filter((t) => isOpen(t.status)).length;
 
-  // C opens the comment box, O the conversation, Esc closes the box.
+  // C puts the cursor in the comment box, O opens the conversation.
+  const composerRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement)?.closest('input, textarea, [contenteditable="true"], [role="listbox"], [role="dialog"]');
-      if (e.key === 'Escape' && composing) { setComposing(false); return; }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'c' && !locked) { e.preventDefault(); setComposing(true); }
+      if (e.key === 'c' && !locked) { e.preventDefault(); composerRef.current?.querySelector('textarea')?.focus(); }
       if (e.key === 'o' && ticket.conversationId) { e.preventDefault(); onOpenConversation(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [composing, locked, onOpenConversation, ticket.conversationId]);
+  }, [locked, onOpenConversation, ticket.conversationId]);
 
   const firstRender = React.useRef(true);
   React.useEffect(() => {
@@ -729,7 +724,7 @@ function TicketDetail({
             This ticket is closed and can no longer be edited.
           </div>
         )}
-        <div className="px-6 pt-6 pb-28">
+        <div className="px-6 pt-6 pb-6">
           {/* The ticket */}
           <div className="flex flex-col gap-2">
             <input
@@ -786,7 +781,7 @@ function TicketDetail({
                 </div>
               ) : (
                 <p className="py-2 text-[13px] text-[#848a86]">
-                  {locked ? 'No comments.' : <>No comments yet. Press <Key>C</Key> to add one for your team.</>}
+                  {locked ? 'No comments.' : 'No comments yet.'}
                 </p>
               )
             ) : (
@@ -800,46 +795,20 @@ function TicketDetail({
         </div>
       </div>
 
-      {/* Floating actions; the comment box replaces them while open */}
-      <div className="absolute inset-x-0 bottom-0 pointer-events-none">
-        {composing ? (
-          <div className="pointer-events-auto relative bg-gradient-to-t from-white via-white to-transparent pt-4">
-            <button
-              type="button"
-              onClick={() => setComposing(false)}
-              aria-label="Close comment box"
-              className="absolute right-[28px] top-[28px] z-20 rounded p-1 text-[#848a86] hover:bg-black/5"
-            >
-              <X className="size-4" />
-            </button>
-            <ChatComposer
-              key={ticket.id}
-              channel="WhatsApp"
-              onSend={onComment}
-              onSendNote={(t) => { onComment(t); setComposing(false); }}
-              noteOnly
-              noteNoun="comment"
-              mentionNames={TEAMMATES}
-              autoFocus
-            />
-          </div>
-        ) : locked ? null : (
-          <div className="flex justify-center pb-4">
-            <div className="pointer-events-auto flex items-center gap-1 rounded-[10px] border border-[#e7e9e8] bg-white p-1 shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
-              <button type="button" onClick={() => setComposing(true)} className="flex items-center gap-[6px] rounded-[6px] px-3 py-[6px] text-[13px] font-medium text-[#353735] hover:bg-[#f6f7f6]">
-                <ClipboardPen className="size-[15px] text-[#505451]" /> Comment <Key>C</Key>
-              </button>
-              {/* Only when a conversation is linked */}
-              {ticket.conversationId && <>
-              <span className="h-5 w-px bg-[#e7e9e8]" />
-              <button type="button" onClick={onOpenConversation} className="flex items-center gap-[6px] rounded-[6px] px-3 py-[6px] text-[13px] font-medium text-[#353735] hover:bg-[#f6f7f6]">
-                <MessageSquare className="size-[15px] text-[var(--wati-surface-primary-default)]" /> Open conversation <Key>O</Key>
-              </button>
-              </>}
-            </div>
-          </div>
-        )}
-      </div>
+      {/* The comment box is always there; it's the one thing to do on a ticket */}
+      {!locked && (
+        <div ref={composerRef} className="shrink-0">
+          <ChatComposer
+            key={ticket.id}
+            channel="WhatsApp"
+            onSend={onComment}
+            onSendNote={onComment}
+            noteOnly
+            noteNoun="comment"
+            mentionNames={TEAMMATES}
+          />
+        </div>
+      )}
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-[440px]">
