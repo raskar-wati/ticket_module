@@ -19,7 +19,7 @@ import { FilterDialog } from './FilterDialog';
 import { ExportTicketsDialog } from './ExportTicketsDialog';
 import { AstraLogo } from './AstraLogo';
 import { AI_AGENTS, ME, TEAMS, TEAMMATES, Assignee } from '../lib/aiInbox';
-import {
+import { getTicketConfig,
   CATEGORIES, NUMBERS, blankFields, PRIORITY_COLOR, STATUS_OPTIONS, STATUS_STYLE, TICKET_PRIORITIES, TICKET_TAGS, statusName,
   ActivityItem, EventIcon, isOpen, Ticket, TicketComment, TicketField, TicketEvent, TicketPriority, TicketStatus, dueLabel, initials, isOverdue, nowLabel,
   applyPatch, autoCloseOn, autoSolveOn, purgeOn, shortDate, RESTORE_DAYS, FIELDS, FieldDef, defaultStatusName, isRequired, missingRequired,
@@ -97,29 +97,6 @@ function Avatar({ name, size = 20 }: { name: string; size?: number }) {
       {initials(name)}
     </span>
   );
-}
-
-/**
- * Who a ticket is assigned to, in a fixed 20px slot that's never empty:
- * initials for a teammate, the team icon for a team, the Astra mark for an
- * AI agent, and a dashed circle when nobody has it yet.
- */
-function AssigneeAvatar({ name }: { name: string | null }) {
-  const base = 'inline-flex size-[20px] shrink-0 items-center justify-center rounded-full';
-  if (!name) {
-    return (
-      <span title="Unassigned" aria-label="Unassigned" className={`${base} border border-dashed border-[var(--grey-400)] text-[var(--grey-400)]`}>
-        <UserRound className="size-[11px]" />
-      </span>
-    );
-  }
-  if (Object.values(AI_AGENTS).some((a) => a.name === name)) {
-    return <span title={name} className={`${base} bg-[var(--grey-50)]`}><AstraLogo className="size-[13px]" variant="brand" /></span>;
-  }
-  if ((TEAMS as readonly string[]).includes(name)) {
-    return <span title={name} className={`${base} bg-[var(--wati-surface-success-subtle)] text-[var(--wati-text-success-default)]`}><Users className="size-[11px]" /></span>;
-  }
-  return <Avatar name={name} />;
 }
 
 /** The assignee on a list row, by name at the row's end, or Unassigned. */
@@ -1029,10 +1006,8 @@ function AssigneePicker({ value, onPick, disabled }: { value: string | null; onP
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" disabled={disabled} className={`${TRIGGER} flex items-center justify-between gap-2 rounded-md text-left disabled:pointer-events-none`}>
-          <span className="flex items-center gap-2 min-w-0">
-            <AssigneeAvatar name={value} />
-            <span className={`truncate ${value ? '' : 'text-[#a3a8a5]'}`}>{value ?? 'Unassigned'}</span>
-          </span>
+          {/* Name only: Wati doesn't use initials avatars */}
+          <span className={`min-w-0 truncate ${value ? '' : 'text-[#a3a8a5]'}`}>{value ?? 'Unassigned'}</span>
           <ChevronDown className="size-4 shrink-0 opacity-50" />
         </button>
       </PopoverTrigger>
@@ -1261,7 +1236,7 @@ const blankForm = (link?: ConversationLink): NewTicketForm => ({
   category: [],
   assignee: link?.assignee ?? null,
   priority: 'Normal',
-  follows: !!link,
+  follows: !!link && getTicketConfig().followConversation,
   tags: [],
   fields: blankFields(),
 });

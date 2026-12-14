@@ -124,6 +124,12 @@ function General() {
   const c = useTicketConfig();
   return (
     <div className="flex flex-col gap-3">
+      <SettingRow title="Tickets follow the conversation" help="Each ticket stays with its conversation: same assignee, its own messages and first response time. Turn off if colleagues outside the chat, such as a warehouse team, often handle tickets.">
+        <Switch checked={c.followConversation} onCheckedChange={(v) => update((x) => ({ ...x, followConversation: v }))} aria-label="Tickets follow the conversation" />
+      </SettingRow>
+      <SettingRow title="Create a ticket for every new conversation" help="Works on all Team Inbox channels. Only conversations that start after you turn this on get a ticket. If the contact already has an unsolved ticket, the conversation is linked to it instead.">
+        <Switch checked={c.ticketPerConversation} onCheckedChange={(v) => update((x) => ({ ...x, ticketPerConversation: v }))} aria-label="Create a ticket for every new conversation" />
+      </SettingRow>
       <SettingRow title="Solve tickets waiting on the customer after" help="A reply from the customer stops the timer and moves the ticket back to In progress.">
         <Select value={String(c.autoSolveDays ?? 'off')} onValueChange={(v) => update((x) => ({ ...x, autoSolveDays: v === 'off' ? null : Number(v) }))}>
           <SelectTrigger className="h-8 w-[120px] bg-white text-[13px]" aria-label="Solve tickets waiting on the customer after"><SelectValue /></SelectTrigger>

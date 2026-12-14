@@ -23,7 +23,7 @@ import { VoipCallDetail } from './components/VoipCallDetail';
 import { VoipContactInfo } from './components/VoipContactInfo';
 import { VOIP_CALLS } from './data/voipCalls';
 import { ConversationLink, ConversationTickets, NewTicketForm, QuickCreateTicket, Segment, TicketsView, contactsOf, matchesFilters, ticketFromForm } from './components/TicketsView';
-import { EventIcon, STATUS_OPTIONS, SYSTEM, missingRequired, resetTicketConfig, setTicketConfig, TICKET_VIEWS, Ticket, TicketNotification, TicketView, applyPatch, inView, isOpen, nextTicketId, nowLabel, runTimers, sampleNotifications, sampleTickets, watchersOf } from './data/tickets';
+import { EventIcon, getTicketConfig, STATUS_OPTIONS, SYSTEM, missingRequired, resetTicketConfig, setTicketConfig, TICKET_VIEWS, Ticket, TicketNotification, TicketView, applyPatch, inView, isOpen, nextTicketId, nowLabel, runTimers, sampleNotifications, sampleTickets, watchersOf } from './data/tickets';
 import { ResolveConversationDialog } from './components/ResolveConversationDialog';
 import { Toaster, toast } from 'sonner';
 import { SimConsole } from './components/SimConsole';
@@ -496,7 +496,8 @@ function TeamInbox() {
   /** Reassigning a conversation takes its following tickets along; an AI agent never gets a ticket (R1.2). */
   const assignConversation = (conversationId: string, to: Assignee) => {
     aiInbox.assign(conversationId, to);
-    if (to.kind === 'ai') return;
+    // With "Tickets follow the conversation" off, assignees stop syncing (R1.13).
+    if (to.kind === 'ai' || !getTicketConfig().followConversation) return;
     const name = assigneeName(to);
     setTickets((all) => all.map((t) => (
       live(t) && t.conversationId === conversationId && t.followsConversation && isOpen(t.status) && t.assignee !== name

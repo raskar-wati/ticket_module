@@ -518,6 +518,10 @@ export type FieldDef = { id: string; label: string; type: FieldType; options: st
 export const BUILT_IN_REQUIRABLE = ['Title', 'Category', 'Assignee', 'Priority', 'Ticket tags'] as const;
 
 export interface TicketConfig {
+  /** R1.13: the current ticket's assignee stays the conversation's. On by default. */
+  followConversation: boolean;
+  /** R3.3: a ticket for every new conversation. Off by default. */
+  ticketPerConversation: boolean;
   autoSolveDays: number | null;
   autoCloseDays: number;
   statuses: StatusDef[];
@@ -544,6 +548,8 @@ const node = (name: string, children: CategoryNode[] = [], enabled = true): Cate
 
 export function defaultTicketConfig(): TicketConfig {
   return {
+    followConversation: true,
+    ticketPerConversation: false,
     autoSolveDays: 3,
     autoCloseDays: 4,
     statuses: [

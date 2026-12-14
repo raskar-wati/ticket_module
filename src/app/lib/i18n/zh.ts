@@ -673,6 +673,10 @@ export const ZH: Record<string, string> = {
 
   // Settings
   'Team Inbox settings': '团队收件箱设置',
+  'Tickets follow the conversation': '工单跟随会话',
+  'Each ticket stays with its conversation: same assignee, its own messages and first response time. Turn off if colleagues outside the chat, such as a warehouse team, often handle tickets.': '每个工单都与其会话保持一致：处理人相同，并有自己的消息和首次响应时间。如果经常由会话以外的同事（例如仓库团队）处理工单，请关闭此项。',
+  'Create a ticket for every new conversation': '为每个新会话创建工单',
+  'Works on all Team Inbox channels. Only conversations that start after you turn this on get a ticket. If the contact already has an unsolved ticket, the conversation is linked to it instead.': '适用于团队收件箱的所有渠道。只有在开启后开始的会话才会创建工单。如果联系人已有未解决的工单，会话会关联到该工单。',
   'General': '常规',
   'Statuses': '状态',
   'Categories': '分类',
