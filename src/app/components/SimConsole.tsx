@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, FlaskConical, RotateCcw } from 'lucide-react';
 import { USE_CASES } from '../lib/scenarios';
+import { getLang, LANGS, setLang } from '../lib/i18n';
 
 // Demo scaffolding, not product UI: a button in the bottom left opens a small
 // popover of use cases. Picking one sets the prototype up and closes the
@@ -74,6 +75,20 @@ export function SimConsole({ open, onOpenChange, active, onRun, onReset }: {
                 ))}
               </div>
             ))}
+          </div>
+          <div className="flex items-center gap-[8px] border-t border-white/10 px-[12px] py-[8px] shrink-0">
+            <span className="flex-1 text-[12px] text-white/40">Language</span>
+            <div role="radiogroup" aria-label="Language" data-no-translate className="flex rounded-[6px] border border-white/15 p-[2px]">
+              {LANGS.map((l) => {
+                const on = getLang() === l.id;
+                return (
+                  <button key={l.id} type="button" role="radio" aria-checked={on} onClick={() => !on && setLang(l.id)}
+                    className={`h-[22px] rounded-[4px] px-[8px] text-[12px] ${on ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white'}`}>
+                    {l.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="flex items-center gap-[6px] border-t border-white/10 px-[12px] py-[8px] shrink-0">
             <span className="flex-1 text-[12px] text-white/40">
