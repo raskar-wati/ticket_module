@@ -500,15 +500,19 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
     );
   }
   // A plain block, like the description: the note is the ticket's current
-  // state, edited in place. Yellow is kept for comments (R1.8, R1.12).
-  return (
-    <div className="mt-4">
-      <div className="flex items-center gap-[6px] text-xs text-[#848a86]">
-        <StickyNote className="size-[13px]" />
-        <span className="font-medium text-[#505451]">Note</span>
-        <span>· Only your team sees this</span>
-      </div>
-      {editing ? (
+  // state, edited in place. Label, text and "Edited by" are one block with
+  // one hover; yellow is kept for comments (R1.8, R1.12).
+  const label = (
+    <div className="flex items-center gap-[6px] text-xs text-[#848a86]">
+      <StickyNote className="size-[13px]" />
+      <span className="font-medium text-[#505451]">Note</span>
+      <span>· Only your team sees this</span>
+    </div>
+  );
+  if (editing) {
+    return (
+      <div className="mt-4">
+        {label}
         <div className="mt-[6px] flex flex-col gap-2">
           <textarea
             autoFocus
@@ -528,17 +532,17 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
             <Button size="sm" onClick={save}>Save</Button>
           </div>
         </div>
-      ) : (
-        <>
-          <button type="button" disabled={locked} onClick={() => { setDraft(ticket.note?.text ?? ''); setEditing(true); }}
-            title={locked ? undefined : 'Edit note'}
-            className="mt-[2px] -mx-2 block w-[calc(100%+16px)] rounded-md px-2 py-1 text-left text-sm leading-[20px] text-[#353735] whitespace-pre-wrap hover:bg-[#f6f7f6] disabled:cursor-default disabled:hover:bg-transparent">
-            {ticket.note?.text}
-          </button>
-          {ticket.note && <p className="mt-[2px] text-xs text-[#a3a8a5]">Edited by {who(ticket.note.by)} · {ticket.note.at}</p>}
-        </>
-      )}
-    </div>
+      </div>
+    );
+  }
+  return (
+    <button type="button" disabled={locked} aria-label="Edit note"
+      onClick={() => { setDraft(ticket.note?.text ?? ''); setEditing(true); }}
+      className="mt-3 -mx-2 block w-[calc(100%+16px)] rounded-md px-2 py-[6px] text-left transition-colors hover:bg-[#f6f7f6] disabled:cursor-default disabled:hover:bg-transparent">
+      {label}
+      <p className="mt-1 text-sm leading-[20px] text-[#353735] whitespace-pre-wrap">{ticket.note?.text}</p>
+      {ticket.note && <p className="mt-[2px] text-xs text-[#a3a8a5]">Edited by {who(ticket.note.by)} · {ticket.note.at}</p>}
+    </button>
   );
 }
 
