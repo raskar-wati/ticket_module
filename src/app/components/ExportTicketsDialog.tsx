@@ -8,7 +8,7 @@ import { FIELDS, Ticket, statusName } from '../data/tickets';
 
 // Export the ticket list as a CSV, as Freshdesk and Zendesk do from a view:
 // pick which tickets and which columns, then download. Tickets marked
-// No action needed are left out (PRD R1.6).
+// Archived tickets are left out (PRD R1.6).
 
 type Column = { id: string; label: string; value: (t: Ticket) => string };
 
@@ -134,7 +134,7 @@ export function ExportTicketsDialog({ open, onOpenChange, view, inView, inList }
 
         {left > 0 && (
           <p className="text-[13px] text-black/55">
-            {left} {left === 1 ? 'ticket is' : 'tickets are'} marked No action needed and won’t be exported.
+            {left} {left === 1 ? 'ticket is' : 'tickets are'} archived and won’t be exported.
           </p>
         )}
 

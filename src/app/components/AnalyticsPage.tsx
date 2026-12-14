@@ -546,7 +546,7 @@ function TicketReports() {
         <div className="flex flex-col gap-[16px] px-[20px] py-[18px]">
           <div className="flex items-center gap-[8px]">
             <h2 className="text-[15px] font-medium text-[#1b1d1c]">Tickets overview</h2>
-            <Hint text="Tickets marked No action needed and deleted tickets aren’t counted." />
+            <Hint text="Archived and deleted tickets aren’t counted." />
           </div>
           <Overview ts={ts} period={period} grain={range === 'today' ? 'hour' : grain} />
           <CategoryTrend ts={ts} period={period} grain={range === 'today' ? 'day' : grain} />

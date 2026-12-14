@@ -432,7 +432,7 @@ export const nextTicketId = (tickets: Ticket[]) =>
 
 /**
  * Applies an edit. Entering a new status category restarts its timers (R1.5),
- * and reopening a ticket clears "No action needed" (R1.6).
+ * and reopening a ticket takes it out of the archive (R1.6).
  */
 export function applyPatch(t: Ticket, patch: Partial<Ticket>): Ticket {
   const next = { ...t, ...patch };

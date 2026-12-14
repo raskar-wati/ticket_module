@@ -206,11 +206,11 @@ export const USE_CASES: UseCase[] = [
   {
     id: 'no-action',
     group: 'Ticket lifecycle',
-    title: 'No action needed',
+    title: 'Archive a ticket',
     points: [
-      'From ⋯ on the ticket: solves it without a category.',
+      'Archive from ⋯ on the ticket: solves it without a category.',
       'Left out of reports and exports by default.',
-      'Reopening it clears the mark.',
+      'Reopening it takes it out of the archive.',
     ],
     run: (sim) => sim.showTickets('All open', 'TKT-1042'),
   },

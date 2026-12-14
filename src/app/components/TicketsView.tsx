@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowUpRight, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
+import { Archive, ArrowUpRight, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { showInfoToast, showSuccessToast } from './HarmonyToast';
@@ -673,7 +673,7 @@ function TicketDetail({
           )}
         </p>
         <Followers ticket={ticket} onChange={onChange} />
-        {ticket.noActionNeeded && <span className="shrink-0 text-xs text-[#848a86]">No action needed</span>}
+        {ticket.noActionNeeded && <span className="shrink-0 text-xs text-[#848a86]">Archived</span>}
         {/* Status menu, as in the conversation header: changes it with Details closed (R1.11) */}
         <StatusSelect boxed ticket={ticket} disabled={locked} onPick={onStatus} />
         {/* Marking and deleting (R1.6) */}
@@ -688,9 +688,9 @@ function TicketDetail({
               <DropdownMenuItem onSelect={onRestore}><RotateCcw className="size-4" /> Restore ticket</DropdownMenuItem>
             ) : <>
               <DropdownMenuItem disabled={!isOpen(ticket.status)} onSelect={onNoActionNeeded}>
-                <CircleDot className="size-4" />
+                <Archive className="size-4" />
                 <span className="flex flex-col">
-                  <span>No action needed</span>
+                  <span>Archive</span>
                   <span className="text-xs text-[#848a86]">Solves it; left out of reports</span>
                 </span>
               </DropdownMenuItem>
@@ -1697,7 +1697,7 @@ export function TicketsView({
   const saveNote = (text: string) =>
     update({ note: text ? { text, by: ME, at: nowLabel() } : undefined }, { icon: 'note', action: text ? 'updated the note' : 'cleared the note' });
   const noActionNeeded = () =>
-    update({ status: 'Solved', statusName: undefined, noActionNeeded: true }, { icon: 'status', action: 'marked this ticket', value: 'No action needed' });
+    update({ status: 'Solved', statusName: undefined, noActionNeeded: true }, { icon: 'status', action: 'archived this ticket' });
   const remove = () => {
     if (!ticket) return;
     const t = ticket;

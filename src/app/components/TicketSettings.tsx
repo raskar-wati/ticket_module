@@ -423,7 +423,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
               <button type="button" aria-label="About required fields" className="text-[#848a86] hover:text-[#1b1d1c]"><Info className="size-[14px]" /></button>
             </TooltipTrigger>
             <TooltipContent side="right" className="max-w-[260px] text-[12px] leading-[17px]">
-              Required fields aren’t checked for tickets created by rules, auto-solved tickets, or tickets marked No action needed.
+              Required fields aren’t checked for tickets created by rules, auto-solved tickets, or archived tickets.
             </TooltipContent>
           </Tooltip>
         </GroupHead>
