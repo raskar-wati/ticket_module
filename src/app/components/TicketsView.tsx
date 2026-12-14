@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarDays, Download, Check, ChevronDown, ChevronsUpDow
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { showInfoToast, showSuccessToast } from './HarmonyToast';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { Button } from './ui/button';
 import { Calendar } from './ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
@@ -945,9 +946,14 @@ function StatusSelect({ ticket, onPick, disabled, plain, boxed }: { ticket: Tick
                 <StatusIcon status={o.category} label={o.name} />
                 {o.name}
                 {o.description && (
-                  <span title={o.description} className="text-[#a3a8a5]" onPointerDown={(e) => e.stopPropagation()}>
-                    <Info className="size-3.5" aria-label={o.description} />
-                  </span>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="rounded-full text-[#a3a8a5] transition-colors hover:text-[#353735]" onPointerDown={(e) => e.stopPropagation()}>
+                        <Info className="size-3.5" aria-label={o.description} />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="right" className="max-w-[240px]">{o.description}</TooltipContent>
+                  </Tooltip>
                 )}
               </span>
             </SelectItem>
