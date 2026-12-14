@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowUpRight, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
+import { ArrowUpRight, Headset, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { showInfoToast, showSuccessToast } from './HarmonyToast';
@@ -80,7 +80,7 @@ export function StatusIcon({ status, label = status, className = 'size-4' }: { s
 
 function PriorityMark({ priority, withLabel = false }: { priority: TicketPriority; withLabel?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-[6px] text-[12px] text-[#505451]" title={`${priority} priority`}>
+    <span className="inline-flex shrink-0 items-center gap-[6px] text-[12px] text-[#505451]" title={`${priority} priority`}>
       <span className="size-[8px] rounded-full shrink-0" style={{ backgroundColor: PRIORITY_COLOR[priority] }} />
       {withLabel && priority}
     </span>
@@ -122,6 +122,20 @@ function AssigneeAvatar({ name }: { name: string | null }) {
   return <Avatar name={name} />;
 }
 
+/** The assignee on a list row: the chat list's headset and the name, or Unassigned. */
+function AssigneeName({ name }: { name: string | null }) {
+  const icon = !name ? <UserRound className="size-[13px]" />
+    : Object.values(AI_AGENTS).some((a) => a.name === name) ? <AstraLogo className="size-[13px]" variant="brand" />
+    : (TEAMS as readonly string[]).includes(name) ? <Users className="size-[13px]" />
+    : <Headset className="size-[13px]" />;
+  return (
+    <span title={name ?? 'Unassigned'} className={`flex min-w-0 items-center gap-1 text-[12px] leading-[16px] ${name ? 'text-[#505451]' : 'text-[#a3a8a5]'}`}>
+      <span className="flex shrink-0 text-[#848a86]">{icon}</span>
+      <span className="truncate">{name ?? 'Unassigned'}</span>
+    </span>
+  );
+}
+
 /** "@Ivy Li" shown as a mention. */
 function withMentions(text: string) {
   const names = TEAMMATES.join('|');
@@ -154,17 +168,13 @@ function TicketRow({ ticket, selected, onClick }: { ticket: Ticket; selected: bo
           <p className="truncate text-[12px] leading-[16px] text-[#505451]">
             {ticket.contactName} · {ticket.id}
           </p>
-          <div className="flex items-center gap-2">
-            {/* Priority and due date give way first; the assignee slot always shows. */}
-            <div className="flex min-w-0 flex-1 items-center gap-[10px] overflow-hidden">
-              <PriorityMark priority={ticket.priority} withLabel />
-              {due && (
-                <span className={`truncate text-[12px] whitespace-nowrap ${isOverdue(ticket) ? 'text-[var(--wati-text-error-default)] font-medium' : 'text-[#848a86]'}`}>
-                  {due}
-                </span>
-              )}
-            </div>
-            <AssigneeAvatar name={ticket.assignee} />
+          <div className="flex items-center gap-[10px]">
+            <PriorityMark priority={ticket.priority} withLabel />
+            {/* Who has it, by name, as chats show it; a long name truncates. */}
+            <AssigneeName name={ticket.assignee} />
+            {isOverdue(ticket) && due && (
+              <span className="ml-auto shrink-0 text-[12px] font-medium whitespace-nowrap text-[var(--wati-text-error-default)]">{due}</span>
+            )}
           </div>
         </div>
       </div>
