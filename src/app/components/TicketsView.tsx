@@ -21,7 +21,7 @@ import { AstraLogo } from './AstraLogo';
 import { AI_AGENTS, ME, TEAMS, TEAMMATES, Assignee } from '../lib/aiInbox';
 import { getTicketConfig,
   CATEGORIES, NUMBERS, blankFields, PRIORITY_COLOR, STATUS_OPTIONS, STATUS_STYLE, TICKET_PRIORITIES, TICKET_TAGS, statusName,
-  ActivityItem, EventIcon, isOpen, Ticket, TicketComment, TicketField, TicketEvent, TicketPriority, TicketStatus, dueLabel, initials, isOverdue, nowLabel,
+  ActivityItem, EventIcon, isOpen, Ticket, TicketComment, TicketField, TicketEvent, TicketPriority, TicketStatus, dueLabel, isOverdue, nowLabel,
   applyPatch, autoCloseOn, autoSolveOn, purgeOn, shortDate, RESTORE_DAYS, FIELDS, FieldDef, defaultStatusName, isRequired, missingRequired,
 } from '../data/tickets';
 
@@ -83,18 +83,6 @@ function PriorityMark({ priority, withLabel = false }: { priority: TicketPriorit
     <span className="inline-flex shrink-0 items-center gap-[6px] text-[12px] text-[#505451]" title={`${priority} priority`}>
       <span className="size-[8px] rounded-full shrink-0" style={{ backgroundColor: PRIORITY_COLOR[priority] }} />
       {withLabel && priority}
-    </span>
-  );
-}
-
-function Avatar({ name, size = 20 }: { name: string; size?: number }) {
-  return (
-    <span
-      title={name}
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--grey-100)] text-[10px] font-semibold text-[var(--grey-800)]"
-      style={{ width: size, height: size }}
-    >
-      {initials(name)}
     </span>
   );
 }
@@ -297,20 +285,16 @@ function Followers({ ticket, onChange }: { ticket: Ticket; onChange: (patch: Par
     <div className="group flex h-7 items-center shrink-0 rounded-md hover:bg-[#f6f7f6]">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button type="button" className="flex h-7 items-center -space-x-1 rounded-l-md pl-[6px] pr-[2px]" aria-label="Followers" title="Followers">
-            {ticket.followers.length === 0 ? (
-              <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-[var(--grey-400)] text-[#848a86]"><Plus className="size-3" /></span>
-            ) : (
-              ticket.followers.slice(0, 3).map((f) => <span key={f} className="rounded-full ring-2 ring-white group-hover:ring-[#f6f7f6]"><Avatar name={f} size={20} /></span>)
-            )}
-            {ticket.followers.length > 3 && <span className="pl-2 text-xs text-[#848a86]">+{ticket.followers.length - 3}</span>}
+          {/* How many follow it; no initials avatars, as elsewhere in Wati */}
+          <button type="button" className="flex h-7 items-center gap-1 rounded-l-md pl-[8px] pr-[2px] text-[13px] tabular-nums text-[#505451]" aria-label="Followers" title="Followers">
+            <Users className="size-[15px] text-[#848a86]" />
+            {ticket.followers.length > 0 && ticket.followers.length}
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[240px] p-2">
           <p className="px-1 pb-1 text-xs font-medium text-[#848a86]">Followers</p>
           {ticket.followers.map((f) => (
             <div key={f} className="flex items-center gap-2 rounded px-1 py-1 text-sm">
-              <Avatar name={f} size={20} />
               <span className="flex-1 truncate">{f === ME ? `${f} (you)` : f}</span>
               <button type="button" onClick={() => set(ticket.followers.filter((x) => x !== f))} className="rounded p-[2px] text-[#848a86] hover:bg-[#f6f7f6]" aria-label={`Remove ${f}`}>
                 <X className="size-3" />
@@ -421,8 +405,7 @@ function CommentRow({ comment, onEdit, onDelete }: { comment: TicketComment; onE
     setEditing(false);
   };
   return (
-    <div className="group flex items-start gap-[10px] py-[6px]">
-      <ThreadSlot><Avatar name={comment.by} /></ThreadSlot>
+    <div className="group flex items-start py-[6px]">
       <div className="min-w-0 flex-1 rounded-[10px] border border-[#e7e9e8] bg-white px-3 py-2">
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 text-xs text-[#848a86]">
@@ -1406,7 +1389,6 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
                       <CommandEmpty>No contacts found</CommandEmpty>
                       {contacts.map((c) => (
                         <CommandItem key={c.id} value={`${c.name} ${c.phone}`} onSelect={() => { set({ contact: c }); setPicker(null); }}>
-                          <Avatar name={c.name} />
                           <span className="truncate">{c.name}</span>
                           <span className="ml-auto text-xs text-[#848a86]">{c.phone}</span>
                         </CommandItem>
