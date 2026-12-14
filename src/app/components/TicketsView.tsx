@@ -761,7 +761,7 @@ function TicketDetail({
                 <button key={id} type="button" role="tab" aria-selected={feed === id} onClick={() => setFeed(id)}
                   className={`-mb-px flex items-center gap-[6px] border-b-2 pb-2 text-sm font-medium transition-colors ${feed === id ? 'border-[#1b1d1c] text-[#1b1d1c]' : 'border-transparent text-[#848a86] hover:text-[#353735]'}`}>
                   {label}
-                  <span className={`rounded-full px-[6px] text-[11px] leading-[16px] tabular-nums ${feed === id ? 'bg-[#1b1d1c] text-white' : 'bg-[#f0f1f0] text-[#505451]'}`}>{n}</span>
+                  <span className="flex h-5 min-w-6 items-center justify-center rounded-md bg-[#f6f7f6] px-[7px] text-xs font-medium tabular-nums text-[#1b1d1c]">{n}</span>
                 </button>
               ))}
             </div>
