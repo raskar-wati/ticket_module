@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowUpRight, CalendarDays, Download, Check, ChevronDown, ChevronsUpDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { showInfoToast, showSuccessToast } from './HarmonyToast';
@@ -553,35 +553,6 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
   );
 }
 
-/** Long runs of events fold to their last three. */
-function groupActivity(items: ActivityItem[]) {
-  const groups: ({ kind: 'events'; key: string; events: TicketEvent[] } | TicketComment)[] = [];
-  for (const it of items) {
-    const last = groups[groups.length - 1];
-    if (it.kind === 'event') {
-      if (last && last.kind === 'events') last.events.push(it);
-      else groups.push({ kind: 'events', key: it.id, events: [it] });
-    } else groups.push(it);
-  }
-  return groups;
-}
-
-function EventRun({ events }: { events: TicketEvent[] }) {
-  const [open, setOpen] = useState(false);
-  const hidden = open ? 0 : Math.max(0, events.length - 3);
-  return (
-    <div className="flex flex-col">
-      {hidden > 0 && (
-        <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-[10px] py-[4px] text-xs text-[#505451] hover:text-[#1b1d1c]">
-          <ThreadSlot><ChevronsUpDown className="size-[14px] text-[#848a86]" /></ThreadSlot>
-          {hidden} more {hidden === 1 ? 'event' : 'events'}
-        </button>
-      )}
-      {events.slice(hidden).map((e) => <EventRow key={e.id} event={e} />)}
-    </div>
-  );
-}
-
 function Key({ children }: React.PropsWithChildren) {
   return <kbd className="inline-flex items-center justify-center h-[18px] min-w-[18px] px-[4px] rounded-[4px] border border-[#e7e9e8] bg-white text-[11px] font-medium text-[#505451]">{children}</kbd>;
 }
@@ -626,6 +597,10 @@ function TicketDetail({
   onOpenConversation: () => void;
 }) {
   const [composing, setComposing] = useState(false);
+  const comments = ticket.activity.filter((a): a is TicketComment => a.kind === 'comment');
+  const events = ticket.activity.filter((a): a is TicketEvent => a.kind === 'event');
+  // Opens on Comments when there are any; otherwise on History.
+  const [feed, setFeed] = useState<'comments' | 'history'>(comments.length ? 'comments' : 'history');
   const [othersOpen, setOthersOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Closed tickets are read only (R1.3); deleted ones too, until restored (R1.6).
@@ -653,6 +628,12 @@ function TicketDetail({
     if (firstRender.current) { firstRender.current = false; return; }
     endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
   }, [ticket.activity.length]);
+  // A new comment brings its tab forward.
+  const lastComments = React.useRef(comments.length);
+  React.useEffect(() => {
+    if (comments.length > lastComments.current) setFeed('comments');
+    lastComments.current = comments.length;
+  }, [comments.length]);
 
   return (
     <div className="relative flex flex-col h-full bg-white">
@@ -773,22 +754,40 @@ function TicketDetail({
             <NoteBlock key={ticket.note?.at ?? 'none'} ticket={ticket} locked={locked} onSave={onNote} />
           </div>
 
-          {/* Its activity */}
-          <div className="mt-6 pt-5 border-t border-[#e7e9e8]">
-            <p className="mb-2 text-sm font-semibold text-[#1b1d1c]">Activity</p>
-            <div className="relative">
-              <span aria-hidden className="absolute left-[9.5px] top-[10px] bottom-[10px] w-px bg-[#e7e9e8]" />
-              {groupActivity(ticket.activity).map((g) =>
-                g.kind === 'events'
-                  ? <EventRun key={g.key} events={g.events} />
-                  : <CommentRow
-                      key={g.id}
-                      comment={g}
-                      onEdit={g.by === ME && !locked ? (text) => onEditComment(g.id, text) : undefined}
-                      onDelete={g.by === ME && !locked ? () => onDeleteComment(g.id) : undefined}
-                    />,
-              )}
+          {/* Comments and history, on their own tabs */}
+          <div className="mt-6 pt-4 border-t border-[#e7e9e8]">
+            <div role="tablist" aria-label="Ticket activity" className="mb-3 flex items-center gap-5 border-b border-[#e7e9e8]">
+              {([['comments', 'Comments', comments.length], ['history', 'History', events.length]] as const).map(([id, label, n]) => (
+                <button key={id} type="button" role="tab" aria-selected={feed === id} onClick={() => setFeed(id)}
+                  className={`-mb-px flex items-center gap-[6px] border-b-2 pb-2 text-sm font-medium transition-colors ${feed === id ? 'border-[#1b1d1c] text-[#1b1d1c]' : 'border-transparent text-[#848a86] hover:text-[#353735]'}`}>
+                  {label}
+                  <span className={`rounded-full px-[6px] text-[11px] leading-[16px] tabular-nums ${feed === id ? 'bg-[#1b1d1c] text-white' : 'bg-[#f0f1f0] text-[#505451]'}`}>{n}</span>
+                </button>
+              ))}
             </div>
+            {feed === 'comments' ? (
+              comments.length ? (
+                <div className="flex flex-col">
+                  {comments.map((c) => (
+                    <CommentRow
+                      key={c.id}
+                      comment={c}
+                      onEdit={c.by === ME && !locked ? (text) => onEditComment(c.id, text) : undefined}
+                      onDelete={c.by === ME && !locked ? () => onDeleteComment(c.id) : undefined}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="py-2 text-[13px] text-[#848a86]">
+                  {locked ? 'No comments.' : <>No comments yet. Press <Key>C</Key> to add one for your team.</>}
+                </p>
+              )
+            ) : (
+              <div className="relative">
+                <span aria-hidden className="absolute left-[9.5px] top-[10px] bottom-[10px] w-px bg-[#e7e9e8]" />
+                {events.map((e) => <EventRow key={e.id} event={e} />)}
+              </div>
+            )}
             <div ref={endRef} />
           </div>
         </div>

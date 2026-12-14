@@ -57,7 +57,7 @@ export const USE_CASES: UseCase[] = [
     title: 'Ticket details and activity',
     points: [
       'Status, priority, assignee, due date, category and custom fields.',
-      'Activity keeps every change and internal comment, with @mentions.',
+      'Comments and History sit on their own tabs; comments take @mentions.',
       'The linked conversation and its source message are one click away.',
     ],
     run: (sim) => sim.showTickets('All open', 'TKT-1041'),
