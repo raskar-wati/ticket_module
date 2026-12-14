@@ -460,7 +460,7 @@ export function Sidebar({
                 </TabsList>
               </Tabs>
             ) : (
-              <h2 className="font-semibold whitespace-nowrap">Team Inbox</h2>
+              <h2 className="font-semibold whitespace-nowrap">{mode === 'tickets' ? 'Tickets' : 'Team Inbox'}</h2>
             )}
           </div>
         </div>

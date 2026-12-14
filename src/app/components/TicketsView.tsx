@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Archive, ArrowUpRight, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
+import { Archive, ArrowUpRight, Lock, CalendarDays, Download, Check, ChevronDown, CircleDot, ClipboardPen, Flag, Filter, FolderTree, Info, MessageSquare, MoreHorizontal, PanelLeft, PanelRight, Pencil, Plus, Reply, RotateCcw, Search, StickyNote, Tag, Ticket as Ticket_, Trash2, UserRound, Users, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 import { showInfoToast, showSuccessToast } from './HarmonyToast';
@@ -583,7 +583,7 @@ export function CustomerTickets({ tickets, onSelect }: { tickets: Ticket[]; onSe
 }
 
 function TicketDetail({
-  ticket, others, onSelectTicket, isDetailsOpen, onToggleDetails, onChange, onComment, onOpenConversation, onStatus,
+  ticket, others, onSelectTicket, isDetailsOpen, onToggleDetails, onChange, onComment, onOpenConversation, onStatus, canSeeConversation = true,
   onEditComment, onDeleteComment, onNote, onNoActionNeeded, onDelete, onRestore,
 }: {
   ticket: Ticket;
@@ -603,6 +603,7 @@ function TicketDetail({
   onChange: (patch: Partial<Ticket>) => void;
   onComment: (text: string) => void;
   onOpenConversation: () => void;
+  canSeeConversation?: boolean;
 }) {
   const comments = ticket.activity.filter((a): a is TicketComment => a.kind === 'comment');
   const events = ticket.activity.filter((a): a is TicketEvent => a.kind === 'event');
@@ -610,6 +611,7 @@ function TicketDetail({
   const [feed, setFeed] = useState<'comments' | 'history'>(comments.length ? 'comments' : 'history');
   const [othersOpen, setOthersOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [requested, setRequested] = useState(false);
   // Closed tickets are read only (R1.3); deleted ones too, until restored (R1.6).
   const closed = ticket.status === 'Closed';
   const locked = closed || !!ticket.deleted;
@@ -623,11 +625,11 @@ function TicketDetail({
       const typing = (e.target as HTMLElement)?.closest('input, textarea, [contenteditable="true"], [role="listbox"], [role="dialog"]');
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'c' && !locked) { e.preventDefault(); composerRef.current?.querySelector('textarea')?.focus(); }
-      if (e.key === 'o' && ticket.conversationId) { e.preventDefault(); onOpenConversation(); }
+      if (e.key === 'o' && ticket.conversationId && canSeeConversation) { e.preventDefault(); onOpenConversation(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [locked, onOpenConversation, ticket.conversationId]);
+  }, [locked, onOpenConversation, ticket.conversationId, canSeeConversation]);
 
   const firstRender = React.useRef(true);
   React.useEffect(() => {
@@ -745,7 +747,18 @@ function TicketDetail({
               className="w-full -mx-2 px-2 py-1 rounded-md text-sm leading-[20px] text-[#353735] resize-none outline-none placeholder:text-[#a3a8a5] hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
             />
             {/* What it was raised from, quoted as part of the ticket; none when created from the list */}
-            {ticket.linkedMessage && ticket.conversationId && <div className="mt-2 border-l-2 border-[#e7e9e8] pl-3 flex flex-col gap-1">
+            {/* Ticket access only: the conversation stays hidden until access is granted (R9.6) */}
+            {ticket.conversationId && !canSeeConversation && (
+              <div className="mt-2 flex items-center gap-3 rounded-md border border-[#e7e9e8] px-3 py-2">
+                <Lock className="size-[14px] shrink-0 text-[#848a86]" />
+                <p className="min-w-0 flex-1 text-xs text-[#505451]">Raised from a conversation you can’t see</p>
+                <Button variant="outline" size="sm" className="h-7 shrink-0 text-xs" disabled={requested}
+                  onClick={() => { setRequested(true); showSuccessToast('Access requested. Your admins will be notified.'); }}>
+                  {requested ? 'Access requested' : 'Request access'}
+                </Button>
+              </div>
+            )}
+            {ticket.linkedMessage && ticket.conversationId && canSeeConversation && <div className="mt-2 border-l-2 border-[#e7e9e8] pl-3 flex flex-col gap-1">
               <p className="text-xs text-[#848a86]">
                 Raised from <span className="font-medium text-[#505451]">{ticket.contactName}</span>’s WhatsApp message · {ticket.linkedMessage.at}
               </p>
@@ -1020,8 +1033,9 @@ function AssigneePicker({ value, onPick, disabled }: { value: string | null; onP
 }
 
 function TicketProperties({
-  ticket, conversation, onSet, onChange, onOpenConversation, onOpenContact,
+  ticket, conversation, onSet, onChange, onOpenConversation, onOpenContact, hideConversation = false,
 }: {
+  hideConversation?: boolean;
   ticket: Ticket;
   conversation?: { assignee: string; status: string };
   /** A tracked change: it also goes in the feed. */
@@ -1179,7 +1193,7 @@ function TicketProperties({
           <Row label="Phone">{ticket.phone}</Row>
         </Section>
 
-        {ticket.conversationId && <Section title="Conversation">
+        {ticket.conversationId && !hideConversation && <Section title="Conversation">
           <Row label="Channel">{ticket.channel}</Row>
           {conversation && <Row label="Assignee">{conversation.assignee}</Row>}
           {conversation && <Row label="Status">{conversation.status}</Row>}
@@ -1634,8 +1648,10 @@ function TicketLink({ ticket, onOpen }: { ticket: Ticket; onOpen: (t: Ticket) =>
 // --- The three columns ----------------------------------------------------------
 
 export function TicketsView({
-  tickets, listTickets, setTickets, listTitle, selectedId, onSelect, onToggleSidebar, isDetailsOpen, onToggleDetails, onOpenConversation, conversationOf, onNew, onActivity,
+  tickets, listTickets, setTickets, listTitle, selectedId, onSelect, onToggleSidebar, isDetailsOpen, onToggleDetails, onOpenConversation, conversationOf, onNew, onActivity, canSeeConversations = true,
 }: {
+  /** Off for people with ticket access only (NF): conversation details stay hidden (R9.6). */
+  canSeeConversations?: boolean;
   /** Edits and comments, for the linked conversation's history (R2.6). */
   onActivity?: (ticket: Ticket, event: { action: string; value?: string }) => void;
   /** The list's plus: opens the quick-create card. */
@@ -1758,6 +1774,7 @@ export function TicketsView({
             onDelete={remove}
             onRestore={() => restoreById(ticket.id)}
             onOpenConversation={() => ticket.conversationId && onOpenConversation(ticket.conversationId)}
+            canSeeConversation={canSeeConversations}
           />
         ) : (
           <div className="h-full flex items-center justify-center bg-gray-50">
@@ -1772,7 +1789,8 @@ export function TicketsView({
           <TicketProperties
             key={ticket.id}
             ticket={ticket}
-            conversation={ticket.conversationId ? conversationOf(ticket.conversationId) : undefined}
+            conversation={ticket.conversationId && canSeeConversations ? conversationOf(ticket.conversationId) : undefined}
+            hideConversation={!canSeeConversations}
             onSet={(key, value, event) => update({ [key]: value } as Partial<Ticket>, event)}
             onChange={(p) => update(p)}
             onOpenConversation={() => ticket.conversationId && onOpenConversation(ticket.conversationId)}

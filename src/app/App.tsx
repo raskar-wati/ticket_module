@@ -314,6 +314,8 @@ function TeamInbox() {
   // The drawer on the right (contact panel, or ticket details) can be hidden.
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [inboxMode, setInboxMode] = useState<'inbox' | 'tickets'>('tickets');
+  // Ticket access only (NF): no Team Inbox tab, no conversations.
+  const [ticketsOnly, setTicketsOnly] = useState(false);
   const [tickets, setTickets] = useState<Ticket[]>(sampleTickets);
   const [ticketView, setTicketView] = useState<TicketView>('All open');
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(() => sampleTickets().find((t) => inView(t, 'All open'))?.id ?? null);
@@ -583,7 +585,9 @@ function TeamInbox() {
       setSelectedChannel('All Channels');
       setSelectedFilter('All Chats');
       setRightPanelOpen(true);
+      setTicketsOnly(false);
     },
+    ticketAccessOnly: () => { setTicketsOnly(true); setInboxMode('tickets'); },
     showTickets: (view, id) => {
       setInboxMode('tickets');
       setTicketView(view);
@@ -693,7 +697,7 @@ function TeamInbox() {
         onOpenVoipDialer={() => { setVoipDialerNumber(''); setShowVoipDialer(true); }}
         extraFilters={handoffPage ? aiViewFilters : undefined}
         mode={inboxMode}
-        onModeChange={(m) => { setInboxMode(m); setSelectedView('home'); }}
+        onModeChange={ticketsOnly ? undefined : (m) => { setInboxMode(m); setSelectedView('home'); }}
         ticketViews={ticketViews}
         selectedTicketView={ticketView}
         onTicketViewChange={handleTicketViewChange}
@@ -717,6 +721,7 @@ function TeamInbox() {
             onNew={() => setCreating({})}
             onActivity={logTicket}
             onOpenConversation={(id) => { setInboxMode('inbox'); setPage('handoff'); aiInbox.select(id); }}
+            canSeeConversations={!ticketsOnly}
             conversationOf={(id) => {
               const c = aiInbox.conversations.find((x) => x.id === id);
               return c && { assignee: assigneeName(c.assignee), status: convStatus[c.id] ?? 'Open' };

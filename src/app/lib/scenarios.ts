@@ -10,6 +10,8 @@ export interface Sim {
   /** Back to the seeded tickets and conversations, nothing open. */
   reset: () => void;
   showTickets: (view: TicketView, ticketId?: string) => void;
+  /** Sign in as someone with ticket access only (NF). */
+  ticketAccessOnly: () => void;
   showConversation: (conversationId: string) => void;
   /** The quick-create card: from a message, for a whole conversation, or (no id) from the ticket list. */
   createTicket: (conversationId?: string, messageId?: string) => void;
@@ -83,6 +85,17 @@ export const USE_CASES: UseCase[] = [
     run: (sim) => { sim.showTickets('All open'); sim.createTicket(); },
   },
 
+  {
+    id: 'ticket-only',
+    group: 'Tickets module',
+    title: 'Ticket access only',
+    points: [
+      'Omar in the warehouse has ticket access, not inbox access.',
+      'Team Inbox opens straight on tickets, with no Team Inbox tab.',
+      'He sees the ticket, note and comments, not the conversation. Request access asks an admin.',
+    ],
+    run: (sim) => { sim.ticketAccessOnly(); sim.showTickets('All open', 'TKT-1039'); },
+  },
   // --- In the conversation ----------------------------------------------------
   {
     id: 'create-message',
