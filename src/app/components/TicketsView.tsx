@@ -688,11 +688,7 @@ function TicketDetail({
               <DropdownMenuItem onSelect={onRestore}><RotateCcw className="size-4" /> Restore ticket</DropdownMenuItem>
             ) : <>
               <DropdownMenuItem disabled={!isOpen(ticket.status)} onSelect={onNoActionNeeded}>
-                <Archive className="size-4" />
-                <span className="flex flex-col">
-                  <span>Archive</span>
-                  <span className="text-xs text-[#848a86]">Solves it; left out of reports</span>
-                </span>
+                <Archive className="size-4" /> Archive
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}><Trash2 className="size-4" /> Delete ticket</DropdownMenuItem>
