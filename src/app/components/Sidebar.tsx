@@ -55,7 +55,8 @@ interface SidebarProps {
   /** Team Inbox shows conversations; Tickets shows ticket views instead. */
   mode?: 'inbox' | 'tickets';
   onModeChange?: (mode: 'inbox' | 'tickets') => void;
-  ticketViews?: { name: string; count: number; customId?: string }[];
+  /** No count for views that only pile up, such as Solved and Archived. */
+  ticketViews?: { name: string; count?: number; customId?: string }[];
   onTicketViewDelete?: (id: string) => void;
   selectedTicketView?: string;
   onTicketViewChange?: (view: string) => void;
@@ -477,7 +478,7 @@ export function Sidebar({
                 {view.name === 'Solved' && <div className="my-2 h-px bg-gray-200" />}
                 <button
                   onClick={() => onTicketViewChange?.(view.name)}
-                  className={`group w-full flex items-center justify-between p-2 rounded-md text-xs transition-colors ${
+                  className={`group w-full min-h-9 flex items-center justify-between p-2 rounded-md text-xs transition-colors ${
                     selectedTicketView === view.name
                       ? 'bg-green-50 text-green-700'
                       : 'hover:bg-gray-50 text-gray-700'
@@ -488,7 +489,7 @@ export function Sidebar({
                     /* A custom filter: delete appears on hover, as in Team Inbox */
                     <span className="relative flex items-center">
                       <Badge variant="secondary" className="text-xs min-w-6 h-5 flex items-center justify-center transition-transform duration-200 group-hover:-translate-x-[16px]">
-                        {view.count.toString().padStart(2, '0')}
+                        {(view.count ?? 0).toString().padStart(2, '0')}
                       </Badge>
                       <span
                         role="button"
@@ -503,7 +504,7 @@ export function Sidebar({
                         <X className="w-3 h-3" />
                       </span>
                     </span>
-                  ) : (
+                  ) : view.count !== undefined && (
                     <Badge variant="secondary" className="text-xs min-w-6 h-5 flex items-center justify-center">
                       {view.count.toString().padStart(2, '0')}
                     </Badge>

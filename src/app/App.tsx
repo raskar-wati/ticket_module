@@ -342,8 +342,8 @@ function TeamInbox() {
   const ticketViews = [
     ...presets.map((name) => ({ name, count: countOf(name) })),
     ...ticketCustomViews.map((c) => ({ name: c.name, count: countOf(c.name), customId: c.id })),
-    { name: 'Solved', count: countOf('Solved') },
-    { name: 'Archived', count: countOf('Archived') },
+    { name: 'Solved' },
+    { name: 'Archived' },
   ];
   const viewTickets = (() => {
     const list = tickets.filter((t) => inAnyView(t, ticketView));
