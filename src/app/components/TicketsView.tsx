@@ -1326,6 +1326,27 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
   const numberLabel = NUMBERS.find((n) => n.number === form.number);
   const errors = tried ? [missing.contact && 'Contact', missing.number && 'Channel and number', ...required].filter(Boolean) : [];
 
+  // The card can be dragged by its header, to read the conversation behind it.
+  // It stays on screen; double-clicking the header puts it back.
+  const cardRef = React.useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const dragFrom = React.useRef<{ px: number; py: number; x: number; y: number; rect: DOMRect } | null>(null);
+  const startDrag = (e: React.PointerEvent) => {
+    if ((e.target as Element).closest('button') || !cardRef.current) return;
+    e.preventDefault();
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    dragFrom.current = { px: e.clientX, py: e.clientY, x: offset.x, y: offset.y, rect: cardRef.current.getBoundingClientRect() };
+  };
+  const onDrag = (e: React.PointerEvent) => {
+    const d = dragFrom.current;
+    if (!d) return;
+    const m = 8;
+    const dx = Math.min(Math.max(e.clientX - d.px, m - d.rect.left), window.innerWidth - m - d.rect.right);
+    const dy = Math.min(Math.max(e.clientY - d.py, m - d.rect.top), window.innerHeight - m - d.rect.bottom);
+    setOffset({ x: d.x + dx, y: d.y + dy });
+  };
+  const endDrag = () => { dragFrom.current = null; };
+
   return (
     <DialogPrimitive.Root open onOpenChange={(o) => { if (!o) requestClose(); }}>
       <DialogPrimitive.Portal>
@@ -1340,9 +1361,19 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
             if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
           }}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); create(); } }}
-          className="fixed left-1/2 top-[96px] z-50 flex w-[640px] max-w-[calc(100vw-32px)] -translate-x-1/2 flex-col rounded-[12px] border border-[#e7e9e8] bg-white shadow-[0_20px_25px_-5px_rgba(27,29,28,0.1),0_8px_10px_-6px_rgba(27,29,28,0.1)] focus:outline-none"
+          ref={cardRef}
+          style={{ transform: `translate(calc(-50% + ${offset.x}px), ${offset.y}px)` }}
+          className="fixed left-1/2 top-[96px] z-50 flex w-[640px] max-w-[calc(100vw-32px)] flex-col rounded-[12px] border border-[#e7e9e8] bg-white shadow-[0_20px_25px_-5px_rgba(27,29,28,0.1),0_8px_10px_-6px_rgba(27,29,28,0.1)] focus:outline-none"
         >
-          <div className="flex items-center gap-[8px] px-[16px] pt-[12px]">
+          <div
+            onPointerDown={startDrag}
+            onPointerMove={onDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onDoubleClick={(e) => { if (!(e.target as Element).closest('button')) setOffset({ x: 0, y: 0 }); }}
+            title="Drag to move"
+            className="flex cursor-move touch-none select-none items-center gap-[8px] px-[16px] pt-[12px]"
+          >
             <Ticket_ className="size-[16px] shrink-0 text-[var(--wati-surface-primary-default,#23a455)]" />
             <DialogPrimitive.Title className="min-w-0 truncate text-[13px] leading-[20px] text-[#505451]">
               <span className="font-medium text-[#1b1d1c]">New ticket</span>

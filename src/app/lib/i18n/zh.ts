@@ -673,6 +673,7 @@ export const ZH: Record<string, string> = {
 
   // Settings
   'Team Inbox settings': '团队收件箱设置',
+  'Drag to move': '拖动以移动',
   'Tickets follow the conversation': '工单跟随会话',
   'Each ticket stays with its conversation: same assignee, its own messages and first response time. Turn off if colleagues outside the chat, such as a warehouse team, often handle tickets.': '每个工单都与其会话保持一致：处理人相同，并有自己的消息和首次响应时间。如果经常由会话以外的同事（例如仓库团队）处理工单，请关闭此项。',
   'Create a ticket for every new conversation': '为每个新会话创建工单',
