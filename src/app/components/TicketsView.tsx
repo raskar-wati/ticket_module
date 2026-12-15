@@ -22,7 +22,7 @@ import { AI_AGENTS, ME, TEAMS, TEAMMATES, Assignee } from '../lib/aiInbox';
 import { getTicketConfig,
   CATEGORIES, NUMBERS, blankFields, PRIORITY_COLOR, STATUS_OPTIONS, STATUS_STYLE, TICKET_PRIORITIES, TICKET_TAGS, statusName,
   ActivityItem, EventIcon, isOpen, Ticket, TicketComment, TicketField, TicketEvent, TicketPriority, TicketStatus, dueLabel, isOverdue, nowLabel,
-  applyPatch, autoCloseOn, autoSolveOn, purgeOn, shortDate, FIELDS, FieldDef, defaultStatusName, isRequired, missingRequired,
+  applyPatch, autoCloseOn, autoSolveOn, shortDate, FIELDS, FieldDef, defaultStatusName, isRequired, missingRequired,
 } from '../data/tickets';
 
 // Tickets in the Team Inbox: the list, the ticket itself, and its properties,
@@ -688,7 +688,7 @@ function TicketDetail({
           <div className="flex items-center gap-3 border-b border-[#f2d3d3] bg-[#fdf3f3] px-6 py-[10px] text-sm text-[#353735]">
             <Trash2 className="size-4 shrink-0 text-[var(--wati-text-error-default)]" />
             <p className="min-w-0 flex-1">
-              Deleted by {who(ticket.deleted.by)} on {shortDate(ticket.deleted.at)}. Restore it before {shortDate(purgeOn(ticket)!)} or it’s gone for good.
+              Deleted by {who(ticket.deleted.by)} on {shortDate(ticket.deleted.at)}.
             </p>
             <Button variant="outline" size="sm" onClick={onRestore}>Restore</Button>
           </div>
