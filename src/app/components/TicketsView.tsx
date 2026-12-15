@@ -64,12 +64,12 @@ export function StatusIcon({ status, label = status, className = 'size-4' }: { s
     case 'Waiting on customer':
     case 'Waiting on team':
       return svg(<>
-        <circle cx="8" cy="8" r="6.25" stroke="var(--grey-600)" strokeWidth="1.5" />
-        <path d="M8 5v3.2l2 1.3" stroke="var(--grey-600)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="8" cy="8" r="6.25" stroke="var(--wati-icons-subtle)" strokeWidth="1.5" />
+        <path d="M8 5v3.2l2 1.3" stroke="var(--wati-icons-subtle)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </>);
     case 'Solved':
     case 'Closed': {
-      const fill = status === 'Solved' ? 'var(--wati-surface-success-default)' : 'var(--grey-400)';
+      const fill = status === 'Solved' ? 'var(--wati-surface-success-default)' : 'var(--wati-text-disabled)';
       return svg(<>
         <circle cx="8" cy="8" r="7" fill={fill} />
         <path d="M5.2 8.2l1.9 1.9 3.7-3.9" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

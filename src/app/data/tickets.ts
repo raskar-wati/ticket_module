@@ -13,17 +13,17 @@ export const TICKET_PRIORITIES: TicketPriority[] = ['Urgent', 'High', 'Normal', 
 export const STATUS_STYLE: Record<TicketStatus, string> = {
   New: 'bg-[var(--wati-utility-business-light)] text-[var(--wati-link-default)]',
   'In progress': 'bg-[var(--wati-surface-warning-subtle)] text-[var(--wati-text-warning-hover)]',
-  'Waiting on customer': 'bg-[var(--grey-100)] text-[var(--grey-800)]',
-  'Waiting on team': 'bg-[var(--grey-100)] text-[var(--grey-800)]',
+  'Waiting on customer': 'bg-[var(--wati-surface-hover)] text-[var(--wati-text-subtitle)]',
+  'Waiting on team': 'bg-[var(--wati-surface-hover)] text-[var(--wati-text-subtitle)]',
   Solved: 'bg-[var(--wati-surface-success-subtle)] text-[var(--wati-text-success-default)]',
-  Closed: 'bg-[var(--grey-50)] text-[var(--grey-600)]',
+  Closed: 'bg-[var(--wati-surface-subtle)] text-[var(--wati-text-caption)]',
 };
 
 export const PRIORITY_COLOR: Record<TicketPriority, string> = {
   Urgent: 'var(--wati-surface-error-default)',
   High: 'var(--wati-surface-warning-default)',
-  Normal: 'var(--info-light)',
-  Low: 'var(--grey-400)',
+  Normal: 'var(--wati-link-default)',
+  Low: 'var(--wati-text-disabled)',
 };
 
 /**
