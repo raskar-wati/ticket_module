@@ -28,7 +28,7 @@ import { getTicketConfig,
 // Tickets in the Team Inbox: the list, the ticket itself, and its properties,
 // in the same three resizable columns as conversations.
 
-const HEADER = 'h-[56px] shrink-0 flex items-center border-b border-[#e7e9e8]';
+const HEADER = 'h-[56px] shrink-0 flex items-center border-b border-[var(--wati-border-default)]';
 
 // --- Small shared bits -----------------------------------------------------------
 
@@ -55,7 +55,7 @@ export function StatusIcon({ status, label = status, className = 'size-4' }: { s
   );
   switch (status) {
     case 'New':
-      return svg(<circle cx="8" cy="8" r="6.25" stroke="var(--info-dark)" strokeWidth="1.5" strokeDasharray="2.6 2" />);
+      return svg(<circle cx="8" cy="8" r="6.25" stroke="var(--wati-link-default)" strokeWidth="1.5" strokeDasharray="2.6 2" />);
     case 'In progress':
       return svg(<>
         <circle cx="8" cy="8" r="6.25" stroke="var(--wati-surface-warning-default)" strokeWidth="1.5" />
@@ -80,7 +80,7 @@ export function StatusIcon({ status, label = status, className = 'size-4' }: { s
 
 function PriorityMark({ priority, withLabel = false }: { priority: TicketPriority; withLabel?: boolean }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-[6px] text-[12px] text-[#505451]" title={`${priority} priority`}>
+    <span className="inline-flex shrink-0 items-center gap-[6px] text-[12px] text-[var(--wati-text-subtitle)]" title={`${priority} priority`}>
       <span className="size-[8px] rounded-full shrink-0" style={{ backgroundColor: PRIORITY_COLOR[priority] }} />
       {withLabel && priority}
     </span>
@@ -90,7 +90,7 @@ function PriorityMark({ priority, withLabel = false }: { priority: TicketPriorit
 /** The assignee on a list row, by name at the row's end, or Unassigned. */
 function AssigneeName({ name }: { name: string | null }) {
   return (
-    <span title={name ?? 'Unassigned'} className={`ml-auto min-w-0 truncate text-right text-[12px] leading-[16px] ${name ? 'text-[#505451]' : 'text-[#a3a8a5]'}`}>
+    <span title={name ?? 'Unassigned'} className={`ml-auto min-w-0 truncate text-right text-[12px] leading-[16px] ${name ? 'text-[var(--wati-text-subtitle)]' : 'text-[var(--wati-text-disabled)]'}`}>
       {name ?? 'Unassigned'}
     </span>
   );
@@ -101,7 +101,7 @@ function withMentions(text: string) {
   const names = TEAMMATES.join('|');
   return text.split(new RegExp(`(@(?:${names}))`)).map((part, i) =>
     part.startsWith('@') && TEAMMATES.some((n) => part === `@${n}`)
-      ? <span key={i} className="font-medium text-[var(--info-dark)]">{part}</span>
+      ? <span key={i} className="font-medium text-[var(--wati-link-default)]">{part}</span>
       : part,
   );
 }
@@ -115,17 +115,17 @@ function TicketRow({ ticket, selected, onClick }: { ticket: Ticket; selected: bo
     <div
       onClick={onClick}
       className={`relative cursor-pointer transition-colors hover:bg-gray-50 ${selected ? 'border-l-4' : ''}`}
-      style={selected ? { backgroundColor: '#F1FFFA', borderLeftColor: '#00E784' } : { backgroundColor: '#ffffff' }}
+      style={selected ? { backgroundColor: 'var(--wati-surface-primary-subtle)', borderLeftColor: 'var(--wati-border-primary-default)' } : { backgroundColor: 'var(--wati-surface-default)' }}
     >
       <div className="flex gap-[10px] p-[12px]">
         {/* Status leads the row, lined up with the title */}
         <span className="mt-[2px] flex h-4 items-center"><StatusIcon status={ticket.status} label={statusName(ticket)} /></span>
         <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
           <div className="flex items-start justify-between gap-2">
-            <p className="min-w-0 truncate text-[14px] leading-[20px] font-medium text-[#1b1d1c]">{ticket.title}</p>
-            <span className="shrink-0 text-[12px] leading-[20px] text-[#a1a1a1]">{ticket.createdAt}</span>
+            <p className="min-w-0 truncate text-[14px] leading-[20px] font-medium text-[var(--wati-text-title)]">{ticket.title}</p>
+            <span className="shrink-0 text-[12px] leading-[20px] text-[var(--wati-text-disabled)]">{ticket.createdAt}</span>
           </div>
-          <p className="truncate text-[12px] leading-[16px] text-[#505451]">
+          <p className="truncate text-[12px] leading-[16px] text-[var(--wati-text-subtitle)]">
             {ticket.contactName} · {ticket.id}
           </p>
           <div className="flex items-center gap-[10px]">
@@ -138,12 +138,12 @@ function TicketRow({ ticket, selected, onClick }: { ticket: Ticket; selected: bo
           </div>
         </div>
       </div>
-      <div className="absolute bottom-0 left-0 right-0 h-px" style={{ backgroundColor: '#F4F1ED' }} />
+      <div className="absolute bottom-0 left-0 right-0 h-px" style={{ backgroundColor: 'var(--wati-border-subtle)' }} />
     </div>
   );
 }
 
-const LIST_ICON = 'h-8 w-8 p-0 text-[#505451] hover:text-[#1b1d1c]';
+const LIST_ICON = 'h-8 w-8 p-0 text-[var(--wati-text-subtitle)] hover:text-[var(--wati-text-title)]';
 
 function TicketList({
   tickets, title, selectedId, onSelect, onToggleSidebar, onNew, onSaveView,
@@ -183,7 +183,7 @@ function TicketList({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search tickets"
-              className="flex-1 min-w-0 outline-none text-sm placeholder:text-[#a3a8a5]"
+              className="flex-1 min-w-0 outline-none text-sm placeholder:text-[var(--wati-text-disabled)]"
             />
             <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => { setSearching(false); setQuery(''); }} aria-label="Close search">
               <X className="w-4 h-4" />
@@ -197,7 +197,7 @@ function TicketList({
               </Button>
               <div className="flex flex-col min-w-0">
                 <h2 className="text-sm font-semibold text-gray-900 truncate">{title}</h2>
-                <p className="text-xs text-gray-500 whitespace-nowrap">{tickets.length} {tickets.length === 1 ? 'Ticket' : 'Tickets'}</p>
+                <p className="text-xs text-[var(--wati-text-caption)] whitespace-nowrap">{tickets.length} {tickets.length === 1 ? 'Ticket' : 'Tickets'}</p>
               </div>
             </div>
             <div className="flex items-center">
@@ -236,8 +236,8 @@ function TicketList({
             onClick={() => setChip(c)}
             className={`shrink-0 whitespace-nowrap px-2 py-[2px] rounded-full text-xs font-medium transition-colors border ${
               chip === c
-                ? 'bg-[#1a9e4b] text-white border-[#1a9e4b]'
-                : 'bg-white text-[#353735] border-[#a3a8a5] hover:bg-[#f6f7f6]'
+                ? 'bg-[var(--wati-surface-primary-default)] text-white border-[var(--wati-border-primary-default)]'
+                : 'bg-white text-[var(--wati-text-body)] border-[var(--wati-border-hover)] hover:bg-[var(--wati-surface-subtle)]'
             }`}
           >
             {c}
@@ -265,7 +265,7 @@ function TicketList({
         />
         <ExportTicketsDialog open={exporting} onOpenChange={setExporting} view={title} inView={tickets} inList={shown} />
         {shown.length === 0 && (
-          <div className="flex items-center justify-center h-32 text-sm text-gray-500">{chip === 'Urgent' ? 'No urgent tickets' : 'No tickets'}</div>
+          <div className="flex items-center justify-center h-32 text-sm text-[var(--wati-text-caption)]">{chip === 'Urgent' ? 'No urgent tickets' : 'No tickets'}</div>
         )}
       </div>
     </div>
@@ -282,21 +282,21 @@ function Followers({ ticket, onChange }: { ticket: Ticket; onChange: (patch: Par
   const set = (followers: string[]) => onChange({ followers });
   return (
     // One control: the followers and Follow sit together, sharing a hover.
-    <div className="group flex h-7 items-center shrink-0 rounded-md hover:bg-[#f6f7f6]">
+    <div className="group flex h-7 items-center shrink-0 rounded-md hover:bg-[var(--wati-surface-subtle)]">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           {/* How many follow it; no initials avatars, as elsewhere in Wati */}
-          <button type="button" className="flex h-7 items-center gap-1 rounded-l-md pl-[8px] pr-[2px] text-[13px] tabular-nums text-[#505451]" aria-label="Followers" title="Followers">
-            <Users className="size-[15px] text-[#848a86]" />
+          <button type="button" className="flex h-7 items-center gap-1 rounded-l-md pl-[8px] pr-[2px] text-[14px] tabular-nums text-[var(--wati-text-subtitle)]" aria-label="Followers" title="Followers">
+            <Users className="size-[15px] text-[var(--wati-text-caption)]" />
             {ticket.followers.length > 0 && ticket.followers.length}
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[240px] p-2">
-          <p className="px-1 pb-1 text-xs font-medium text-[#848a86]">Followers</p>
+          <p className="px-1 pb-1 text-xs font-medium text-[var(--wati-text-caption)]">Followers</p>
           {ticket.followers.map((f) => (
             <div key={f} className="flex items-center gap-2 rounded px-1 py-1 text-sm">
               <span className="flex-1 truncate">{f === ME ? `${f} (you)` : f}</span>
-              <button type="button" onClick={() => set(ticket.followers.filter((x) => x !== f))} className="rounded p-[2px] text-[#848a86] hover:bg-[#f6f7f6]" aria-label={`Remove ${f}`}>
+              <button type="button" onClick={() => set(ticket.followers.filter((x) => x !== f))} className="rounded p-[2px] text-[var(--wati-text-caption)] hover:bg-[var(--wati-surface-subtle)]" aria-label={`Remove ${f}`}>
                 <X className="size-3" />
               </button>
             </div>
@@ -309,7 +309,7 @@ function Followers({ ticket, onChange }: { ticket: Ticket; onChange: (patch: Par
       <Button
         variant="ghost"
         size="sm"
-        className="h-7 rounded-l-none pl-[6px] pr-2 text-[13px] text-[#505451] hover:bg-transparent hover:text-[#1b1d1c]"
+        className="h-7 rounded-l-none pl-[6px] pr-2 text-[14px] text-[var(--wati-text-subtitle)] hover:bg-transparent hover:text-[var(--wati-text-title)]"
         onClick={() => set(following ? ticket.followers.filter((x) => x !== ME) : [...ticket.followers, ME])}
       >
         {following ? 'Following' : 'Follow'}
@@ -382,15 +382,15 @@ function ThreadSlot({ children }: React.PropsWithChildren) {
 function EventRow({ event }: { event: TicketEvent }) {
   const Icon = EVENT_ICON[event.icon];
   return (
-    <div className="flex items-center gap-[10px] py-[4px] text-xs text-[#505451]">
+    <div className="flex items-center gap-[10px] py-[4px] text-xs text-[var(--wati-text-subtitle)]">
       <ThreadSlot>
-        {isAgent(event.by) ? <AstraLogo className="size-[13px]" variant="brand" /> : <Icon className="size-[14px] text-[#848a86]" />}
+        {isAgent(event.by) ? <AstraLogo className="size-[13px]" variant="brand" /> : <Icon className="size-[14px] text-[var(--wati-text-caption)]" />}
       </ThreadSlot>
       <p className="min-w-0 truncate">
-        <span className="font-medium text-[#1b1d1c]">{who(event.by)}</span> {event.action}
-        {event.value && <span className="font-medium text-[#1b1d1c]"> {event.value}</span>}
+        <span className="font-medium text-[var(--wati-text-title)]">{who(event.by)}</span> {event.action}
+        {event.value && <span className="font-medium text-[var(--wati-text-title)]"> {event.value}</span>}
       </p>
-      <span className="shrink-0 text-[#848a86] tabular-nums">· {event.at}</span>
+      <span className="shrink-0 text-[var(--wati-text-caption)] tabular-nums">· {event.at}</span>
     </div>
   );
 }
@@ -406,20 +406,20 @@ function CommentRow({ comment, onEdit, onDelete }: { comment: TicketComment; onE
   };
   return (
     <div className="group flex items-start py-[6px]">
-      <div className="min-w-0 flex-1 rounded-[10px] border border-[#e7e9e8] bg-white px-3 py-2">
+      <div className="min-w-0 flex-1 rounded-[10px] border border-[var(--wati-border-default)] bg-white px-3 py-2">
         <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 text-xs text-[#848a86]">
-            <span className="font-medium text-[#1b1d1c]">{who(comment.by)}</span> · <span className="tabular-nums">{comment.at}</span>
+          <p className="min-w-0 flex-1 text-xs text-[var(--wati-text-caption)]">
+            <span className="font-medium text-[var(--wati-text-title)]">{who(comment.by)}</span> · <span className="tabular-nums">{comment.at}</span>
             {comment.edited && <span> · Edited</span>}
           </p>
           {onEdit && onDelete && !editing && (
             <span className="flex shrink-0 items-center gap-[2px] opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
               <button type="button" onClick={() => { setDraft(comment.text); setEditing(true); }} aria-label="Edit comment" title="Edit"
-                className="flex size-[24px] items-center justify-center rounded-[6px] text-[#848a86] hover:bg-[#f6f7f6] hover:text-[#353735]">
+                className="flex size-[24px] items-center justify-center rounded-[6px] text-[var(--wati-text-caption)] hover:bg-[var(--wati-surface-subtle)] hover:text-[var(--wati-text-body)]">
                 <Pencil className="size-[13px]" />
               </button>
               <button type="button" onClick={onDelete} aria-label="Delete comment" title="Delete"
-                className="flex size-[24px] items-center justify-center rounded-[6px] text-[#848a86] hover:bg-[#f6f7f6] hover:text-[var(--wati-text-error-default)]">
+                className="flex size-[24px] items-center justify-center rounded-[6px] text-[var(--wati-text-caption)] hover:bg-[var(--wati-surface-subtle)] hover:text-[var(--wati-text-error-default)]">
                 <Trash2 className="size-[13px]" />
               </button>
             </span>
@@ -437,7 +437,7 @@ function CommentRow({ comment, onEdit, onDelete }: { comment: TicketComment; onE
               }}
               rows={Math.max(2, Math.ceil(draft.length / 70))}
               aria-label="Edit comment"
-              className="w-full resize-none rounded-md border border-[#e7e9e8] px-2 py-1 text-sm text-[#353735] outline-none focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
+              className="w-full resize-none rounded-md border border-[var(--wati-border-default)] px-2 py-1 text-sm text-[var(--wati-text-body)] outline-none focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
             />
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
@@ -445,7 +445,7 @@ function CommentRow({ comment, onEdit, onDelete }: { comment: TicketComment; onE
             </div>
           </div>
         ) : (
-          <p className="mt-[2px] text-sm text-[#353735] whitespace-pre-wrap">{withMentions(comment.text)}</p>
+          <p className="mt-[2px] text-sm text-[var(--wati-text-body)] whitespace-pre-wrap">{withMentions(comment.text)}</p>
         )}
       </div>
     </div>
@@ -464,8 +464,8 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
     if (locked) return null;
     return (
       <button type="button" onClick={() => { setDraft(''); setEditing(true); }}
-        className="mt-3 self-start flex items-center gap-[6px] rounded-md -mx-2 px-2 py-1 text-xs font-medium text-[#505451] hover:bg-[#f6f7f6]">
-        <StickyNote className="size-[14px] text-[#848a86]" /> Add note
+        className="mt-3 self-start flex items-center gap-[6px] rounded-md -mx-2 px-2 py-1 text-xs font-medium text-[var(--wati-text-subtitle)] hover:bg-[var(--wati-surface-subtle)]">
+        <StickyNote className="size-[14px] text-[var(--wati-text-caption)]" /> Add note
       </button>
     );
   }
@@ -473,12 +473,12 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
   // state, edited in place. Label, text and "Edited by" are one block with
   // one hover; yellow is kept for comments (R1.8, R1.12).
   const label = (
-    <div className="flex items-center gap-[6px] text-xs text-[#848a86]">
+    <div className="flex items-center gap-[6px] text-xs text-[var(--wati-text-caption)]">
       <StickyNote className="size-[13px]" />
-      <span className="font-medium text-[#505451]">Note</span>
+      <span className="font-medium text-[var(--wati-text-subtitle)]">Note</span>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="flex text-[#a3a8a5] transition-colors hover:text-[#353735]" onClick={(e) => e.stopPropagation()}>
+          <span className="flex text-[var(--wati-text-disabled)] transition-colors hover:text-[var(--wati-text-body)]" onClick={(e) => e.stopPropagation()}>
             <Info className="size-3.5" aria-label="Only your team sees this" />
           </span>
         </TooltipTrigger>
@@ -488,16 +488,16 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
   );
   if (editing) {
     return (
-      <div className="mt-3 -mx-2 rounded-md bg-[#f6f7f6] px-2 py-[6px]">
+      <div className="mt-3 -mx-2 rounded-md bg-[var(--wati-surface-subtle)] px-2 py-[6px]">
         {/* Same box as at rest, with ✕ and ✓ in place of Cancel and Save */}
         <div className="flex items-center gap-2">
           <div className="flex-1">{label}</div>
           <button type="button" onClick={() => setEditing(false)} aria-label="Cancel" title="Cancel (Esc)"
-            className="flex size-6 items-center justify-center rounded text-[#848a86] hover:bg-[#e7e9e8] hover:text-[#1b1d1c]">
+            className="flex size-6 items-center justify-center rounded text-[var(--wati-text-caption)] hover:bg-[var(--wati-surface-hover)] hover:text-[var(--wati-text-title)]">
             <X className="size-4" />
           </button>
           <button type="button" onClick={save} aria-label="Save note" title="Save (⌘↩)"
-            className="flex size-6 items-center justify-center rounded text-[#1a9e4b] hover:bg-[#e9f7ee]">
+            className="flex size-6 items-center justify-center rounded text-[var(--wati-text-primary-default)] hover:bg-[var(--wati-surface-primary-subtle)]">
             <Check className="size-4" />
           </button>
         </div>
@@ -513,7 +513,7 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
             rows={Math.max(2, Math.ceil(draft.length / 80))}
             placeholder="Where this stands now, for whoever picks it up next"
             aria-label="Note"
-            className="w-full resize-none rounded-md border border-[#e7e9e8] bg-white px-2 py-[6px] text-sm leading-[20px] text-[#353735] outline-none placeholder:text-[#a3a8a5] focus:border-[var(--wati-border-primary-default)]"
+            className="w-full resize-none rounded-md border border-[var(--wati-border-default)] bg-white px-2 py-[6px] text-sm leading-[20px] text-[var(--wati-text-body)] outline-none placeholder:text-[var(--wati-text-disabled)] focus:border-[var(--wati-border-primary-default)]"
           />
         </div>
       </div>
@@ -522,10 +522,10 @@ function NoteBlock({ ticket, locked, onSave }: { ticket: Ticket; locked: boolean
   return (
     <button type="button" disabled={locked} aria-label="Edit note"
       onClick={() => { setDraft(ticket.note?.text ?? ''); setEditing(true); }}
-      className="mt-3 -mx-2 block w-[calc(100%+16px)] rounded-md px-2 py-[6px] text-left transition-colors hover:bg-[#f6f7f6] disabled:cursor-default disabled:hover:bg-transparent">
+      className="mt-3 -mx-2 block w-[calc(100%+16px)] rounded-md px-2 py-[6px] text-left transition-colors hover:bg-[var(--wati-surface-subtle)] disabled:cursor-default disabled:hover:bg-transparent">
       {label}
-      <p className="mt-1 text-sm leading-[20px] text-[#353735] whitespace-pre-wrap">{ticket.note?.text}</p>
-      {ticket.note && <p className="mt-[2px] text-xs text-[#a3a8a5]">Edited by {who(ticket.note.by)} · {ticket.note.at}</p>}
+      <p className="mt-1 text-sm leading-[20px] text-[var(--wati-text-body)] whitespace-pre-wrap">{ticket.note?.text}</p>
+      {ticket.note && <p className="mt-[2px] text-xs text-[var(--wati-text-disabled)]">Edited by {who(ticket.note.by)} · {ticket.note.at}</p>}
     </button>
   );
 }
@@ -535,12 +535,12 @@ export function CustomerTickets({ tickets, onSelect }: { tickets: Ticket[]; onSe
   return (
     <div className="flex flex-col">
       {tickets.map((t) => (
-        <button key={t.id} type="button" onClick={() => onSelect(t.id)} className="flex flex-col gap-[2px] rounded-md px-2 py-[6px] -mx-2 text-left hover:bg-[#f6f7f6]">
+        <button key={t.id} type="button" onClick={() => onSelect(t.id)} className="flex flex-col gap-[2px] rounded-md px-2 py-[6px] -mx-2 text-left hover:bg-[var(--wati-surface-subtle)]">
           <span className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-sm text-[#1b1d1c]">{t.title}</span>
+            <span className="min-w-0 truncate text-sm text-[var(--wati-text-title)]">{t.title}</span>
             <StatusBadge status={t.status} name={statusName(t)} />
           </span>
-          <span className="text-xs text-[#848a86]">{t.id} · Created {t.createdAt}</span>
+          <span className="text-xs text-[var(--wati-text-caption)]">{t.id} · Created {t.createdAt}</span>
         </button>
       ))}
     </div>
@@ -613,8 +613,8 @@ function TicketDetail({
     <div className="relative flex flex-col h-full bg-white">
       {/* Which ticket, whose, and whether they have others */}
       <div className={`${HEADER} gap-3 px-6`}>
-        <p className="flex items-center gap-[6px] min-w-0 flex-1 overflow-hidden text-sm text-[#848a86] whitespace-nowrap">
-          <span className="font-medium text-[#1b1d1c]">{ticket.id}</span>
+        <p className="flex items-center gap-[6px] min-w-0 flex-1 overflow-hidden text-sm text-[var(--wati-text-caption)] whitespace-nowrap">
+          <span className="font-medium text-[var(--wati-text-title)]">{ticket.id}</span>
           <span>·</span>
           <span className="truncate min-w-[48px]" title={ticket.contactName}>{ticket.contactName}</span>
           {others.length > 0 && (
@@ -625,7 +625,7 @@ function TicketDetail({
                   title={openOthers > 0 ? `${openOthers} more open ${openOthers === 1 ? 'ticket' : 'tickets'} from ${ticket.contactName}` : `${others.length} past ${others.length === 1 ? 'ticket' : 'tickets'} from ${ticket.contactName}`}
                   aria-label={openOthers > 0 ? `${openOthers} more open` : `${others.length} past`}
                   className={`ml-1 shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-[1px] text-xs font-medium ${
-                    openOthers > 0 ? 'bg-[var(--wati-surface-warning-subtle)] text-[#9a5b00]' : 'bg-[#f6f7f6] text-[#505451]'
+                    openOthers > 0 ? 'bg-[var(--wati-surface-warning-subtle)] text-[var(--wati-text-warning-hover)]' : 'bg-[var(--wati-surface-subtle)] text-[var(--wati-text-subtitle)]'
                   } hover:brightness-95`}
                 >
                   <Ticket_ className="size-3" />
@@ -633,21 +633,21 @@ function TicketDetail({
                 </button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-[320px] p-3">
-                <p className="mb-1 text-xs font-medium text-[#848a86]">Other tickets from {ticket.contactName}</p>
+                <p className="mb-1 text-xs font-medium text-[var(--wati-text-caption)]">Other tickets from {ticket.contactName}</p>
                 <CustomerTickets tickets={others} onSelect={(id) => { setOthersOpen(false); onSelectTicket(id); }} />
               </PopoverContent>
             </Popover>
           )}
         </p>
         <Followers ticket={ticket} onChange={onChange} />
-        {ticket.noActionNeeded && <span className="shrink-0 text-xs text-[#848a86]">Archived</span>}
+        {ticket.noActionNeeded && <span className="shrink-0 text-xs text-[var(--wati-text-caption)]">Archived</span>}
         {/* Status menu, as in the conversation header: changes it with Details closed (R1.11) */}
         <StatusSelect boxed ticket={ticket} disabled={locked} onPick={onStatus} />
         {/* Marking and deleting (R1.6) */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" aria-label="More actions" className="shrink-0 flex size-[24px] items-center justify-center rounded p-1 hover:bg-gray-50">
-              <MoreHorizontal className="w-4 h-4 text-[#505451]" />
+              <MoreHorizontal className="w-4 h-4 text-[var(--wati-text-subtitle)]" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-[220px]">
@@ -685,7 +685,7 @@ function TicketDetail({
 
       <div className="flex-1 overflow-y-auto">
         {ticket.deleted && (
-          <div className="flex items-center gap-3 border-b border-[#f2d3d3] bg-[#fdf3f3] px-6 py-[10px] text-sm text-[#353735]">
+          <div className="flex items-center gap-3 border-b border-[var(--wati-border-error-default)] bg-[var(--wati-surface-error-subtle)] px-6 py-[10px] text-sm text-[var(--wati-text-body)]">
             <Trash2 className="size-4 shrink-0 text-[var(--wati-text-error-default)]" />
             <p className="min-w-0 flex-1">
               Deleted by {who(ticket.deleted.by)} on {shortDate(ticket.deleted.at)}.
@@ -694,8 +694,8 @@ function TicketDetail({
           </div>
         )}
         {closed && !ticket.deleted && (
-          <div className="flex items-center gap-3 border-b border-[#e7e9e8] bg-[#f6f7f6] px-6 py-[10px] text-sm text-[#505451]">
-            <Info className="size-4 shrink-0 text-[#848a86]" />
+          <div className="flex items-center gap-3 border-b border-[var(--wati-border-default)] bg-[var(--wati-surface-subtle)] px-6 py-[10px] text-sm text-[var(--wati-text-subtitle)]">
+            <Info className="size-4 shrink-0 text-[var(--wati-text-caption)]" />
             This ticket is closed and can no longer be edited.
           </div>
         )}
@@ -707,7 +707,7 @@ function TicketDetail({
               onChange={(e) => onChange({ title: e.target.value })}
               readOnly={locked}
               aria-label="Title"
-              className="w-full -mx-2 px-2 py-1 rounded-md text-xl font-semibold text-[#1b1d1c] outline-none hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
+              className="w-full -mx-2 px-2 py-1 rounded-md text-xl font-semibold text-[var(--wati-text-title)] outline-none hover:bg-[var(--wati-surface-subtle)] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
             />
             <textarea
               value={ticket.description}
@@ -716,26 +716,26 @@ function TicketDetail({
               placeholder={locked ? '' : 'Add a description'}
               aria-label="Description"
               rows={Math.max(1, Math.ceil(ticket.description.length / 90))}
-              className="w-full -mx-2 px-2 py-1 rounded-md text-sm leading-[20px] text-[#353735] resize-none outline-none placeholder:text-[#a3a8a5] hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
+              className="w-full -mx-2 px-2 py-1 rounded-md text-sm leading-[20px] text-[var(--wati-text-body)] resize-none outline-none placeholder:text-[var(--wati-text-disabled)] hover:bg-[var(--wati-surface-subtle)] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)]"
             />
             {/* What it was raised from, quoted as part of the ticket; none when created from the list */}
             {/* Ticket access only: the conversation stays hidden until access is granted (R9.6) */}
             {ticket.conversationId && !canSeeConversation && (
-              <div className="mt-2 flex items-center gap-3 rounded-md border border-[#e7e9e8] px-3 py-2">
-                <Lock className="size-[14px] shrink-0 text-[#848a86]" />
-                <p className="min-w-0 flex-1 text-xs text-[#505451]">Raised from a conversation you can’t see</p>
+              <div className="mt-2 flex items-center gap-3 rounded-md border border-[var(--wati-border-default)] px-3 py-2">
+                <Lock className="size-[14px] shrink-0 text-[var(--wati-text-caption)]" />
+                <p className="min-w-0 flex-1 text-xs text-[var(--wati-text-subtitle)]">Raised from a conversation you can’t see</p>
                 <Button variant="outline" size="sm" className="h-7 shrink-0 text-xs" disabled={requested}
                   onClick={() => { setRequested(true); showSuccessToast('Access requested. Your admins will be notified.'); }}>
                   {requested ? 'Access requested' : 'Request access'}
                 </Button>
               </div>
             )}
-            {ticket.linkedMessage && ticket.conversationId && canSeeConversation && <div className="mt-2 border-l-2 border-[#e7e9e8] pl-3 flex flex-col gap-1">
-              <p className="text-xs text-[#848a86]">
-                Raised from <span className="font-medium text-[#505451]">{ticket.contactName}</span>’s WhatsApp message · {ticket.linkedMessage.at}
+            {ticket.linkedMessage && ticket.conversationId && canSeeConversation && <div className="mt-2 border-l-2 border-[var(--wati-border-default)] pl-3 flex flex-col gap-1">
+              <p className="text-xs text-[var(--wati-text-caption)]">
+                Raised from <span className="font-medium text-[var(--wati-text-subtitle)]">{ticket.contactName}</span>’s WhatsApp message · {ticket.linkedMessage.at}
               </p>
-              <p className="text-sm text-[#505451]">“{ticket.linkedMessage.text}”</p>
-              <button type="button" onClick={onOpenConversation} className="self-start flex items-center gap-1 text-xs font-medium text-[var(--wati-surface-primary-default)] hover:underline">
+              <p className="text-sm text-[var(--wati-text-subtitle)]">“{ticket.linkedMessage.text}”</p>
+              <button type="button" onClick={onOpenConversation} className="self-start flex items-center gap-1 text-xs font-medium text-[var(--wati-icons-primary-default)] hover:underline">
                 Open conversation <ArrowUpRight className="size-[14px]" />
               </button>
             </div>}
@@ -743,13 +743,13 @@ function TicketDetail({
           </div>
 
           {/* Comments and history, on their own tabs */}
-          <div className="mt-6 pt-4 border-t border-[#e7e9e8]">
-            <div role="tablist" aria-label="Ticket activity" className="mb-3 flex items-center gap-5 border-b border-[#e7e9e8]">
+          <div className="mt-6 pt-4 border-t border-[var(--wati-border-default)]">
+            <div role="tablist" aria-label="Ticket activity" className="mb-3 flex items-center gap-5 border-b border-[var(--wati-border-default)]">
               {([['comments', 'Comments', comments.length], ['history', 'History', events.length]] as const).map(([id, label, n]) => (
                 <button key={id} type="button" role="tab" aria-selected={feed === id} onClick={() => setFeed(id)}
-                  className={`-mb-px flex items-center gap-[6px] border-b-2 pb-2 text-sm font-medium transition-colors ${feed === id ? 'border-[#1b1d1c] text-[#1b1d1c]' : 'border-transparent text-[#848a86] hover:text-[#353735]'}`}>
+                  className={`-mb-px flex items-center gap-[6px] border-b-2 pb-2 text-sm font-medium transition-colors ${feed === id ? 'border-[var(--wati-text-title)] text-[var(--wati-text-title)]' : 'border-transparent text-[var(--wati-text-caption)] hover:text-[var(--wati-text-body)]'}`}>
                   {label}
-                  <span className="flex h-5 min-w-6 items-center justify-center rounded-md bg-[#f6f7f6] px-[7px] text-xs font-medium tabular-nums text-[#1b1d1c]">{n}</span>
+                  <span className="flex h-5 min-w-6 items-center justify-center rounded-md bg-[var(--wati-surface-subtle)] px-[7px] text-xs font-medium tabular-nums text-[var(--wati-text-title)]">{n}</span>
                 </button>
               ))}
             </div>
@@ -766,13 +766,13 @@ function TicketDetail({
                   ))}
                 </div>
               ) : (
-                <p className="py-2 text-[13px] text-[#848a86]">
+                <p className="py-2 text-[12px] text-[var(--wati-text-caption)]">
                   {locked ? 'No comments.' : 'No comments yet.'}
                 </p>
               )
             ) : (
               <div className="relative">
-                <span aria-hidden className="absolute left-[9.5px] top-[10px] bottom-[10px] w-px bg-[#e7e9e8]" />
+                <span aria-hidden className="absolute left-[9.5px] top-[10px] bottom-[10px] w-px bg-[var(--wati-surface-hover)]" />
                 {events.map((e) => <EventRow key={e.id} event={e} />)}
               </div>
             )}
@@ -821,10 +821,10 @@ type NewEvent = { icon: EventIcon; action: string; value?: string };
 function Section({ title, children, defaultOpen = true }: React.PropsWithChildren<{ title: string; defaultOpen?: boolean }>) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-b border-[#e7e9e8] px-4 py-4 flex flex-col gap-3">
+    <div className="border-b border-[var(--wati-border-default)] px-4 py-4 flex flex-col gap-3">
       <button type="button" onClick={() => setOpen(!open)} className="flex items-center justify-between w-full">
-        <span className="text-sm font-semibold text-[#1b1d1c]">{title}</span>
-        <ChevronDown className={`size-4 text-[#848a86] transition-transform ${open ? '' : '-rotate-90'}`} />
+        <span className="text-sm font-semibold text-[var(--wati-text-title)]">{title}</span>
+        <ChevronDown className={`size-4 text-[var(--wati-text-caption)] transition-transform ${open ? '' : '-rotate-90'}`} />
       </button>
       {open && <div className="flex flex-col gap-2">{children}</div>}
     </div>
@@ -847,7 +847,7 @@ function Row({ label, children, required, error }: React.PropsWithChildren<{ lab
   );
 }
 
-const FIELD_INPUT = 'h-8 w-full -ml-2 px-2 rounded-md text-sm outline-none placeholder:text-[#a3a8a5] hover:bg-[#f6f7f6] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)] disabled:bg-transparent';
+const FIELD_INPUT = 'h-8 w-full -ml-2 px-2 rounded-md text-sm outline-none placeholder:text-[var(--wati-text-disabled)] hover:bg-[var(--wati-surface-subtle)] focus:bg-white focus:ring-1 focus:ring-[var(--wati-border-primary-default)] disabled:bg-transparent';
 
 /** One custom field's input, by its type (R9.3). Multi-select values are kept comma-separated. */
 function FieldInput({ field, value, onChange, disabled }: { field: FieldDef; value: string; onChange: (v: string) => void; disabled?: boolean }) {
@@ -892,7 +892,7 @@ function FieldInput({ field, value, onChange, disabled }: { field: FieldDef; val
   }
 }
 
-const TRIGGER = 'h-8 w-[calc(100%+16px)] border-0 bg-transparent shadow-none px-2 -mx-2 hover:bg-[#f6f7f6] text-sm data-[placeholder]:text-[#a3a8a5]';
+const TRIGGER = 'h-8 w-[calc(100%+16px)] border-0 bg-transparent shadow-none px-2 -mx-2 hover:bg-[var(--wati-surface-subtle)] text-sm data-[placeholder]:text-[var(--wati-text-disabled)]';
 
 function PickSelect<T extends string>({ value, options, onChange, render, placeholder = 'Select', disabled }: {
   value?: T; options: readonly T[]; onChange: (v: T) => void; render?: (v: T) => React.ReactNode; placeholder?: string; disabled?: boolean;
@@ -920,7 +920,7 @@ function StatusSelect({ ticket, onPick, disabled, plain, boxed }: { ticket: Tick
   return (
     <Select value={current} onValueChange={onPick} disabled={disabled}>
       <SelectTrigger aria-label={boxed ? 'Ticket status' : undefined}
-        className={boxed ? 'h-8 w-auto max-w-[180px] shrink-0 gap-2 rounded-[5px] border-[#e7e9e8] bg-white px-2 text-sm font-semibold text-[#353735] shadow-none hover:bg-[#f6f7f6] [&_svg]:!text-[#1b1d1c]' : TRIGGER}>
+        className={boxed ? 'h-8 w-auto max-w-[180px] shrink-0 gap-2 rounded-[5px] border-[var(--wati-border-default)] bg-white px-2 text-sm font-semibold text-[var(--wati-text-body)] shadow-none hover:bg-[var(--wati-surface-subtle)] [&_svg]:!text-[var(--wati-text-title)]' : TRIGGER}>
         {plain || boxed ? (
           <span className="flex min-w-0 items-center gap-2">
             <StatusIcon status={ticket.status} label={current} className="size-4 shrink-0" />
@@ -939,7 +939,7 @@ function StatusSelect({ ticket, onPick, disabled, plain, boxed }: { ticket: Tick
                 {o.description && (
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <span className="rounded-full text-[#a3a8a5] transition-colors hover:text-[#353735]" onPointerDown={(e) => e.stopPropagation()}>
+                      <span className="rounded-full text-[var(--wati-text-disabled)] transition-colors hover:text-[var(--wati-text-body)]" onPointerDown={(e) => e.stopPropagation()}>
                         <Info className="size-3.5" aria-label={o.description} />
                       </span>
                     </TooltipTrigger>
@@ -959,10 +959,10 @@ function StatusSelect({ ticket, onPick, disabled, plain, boxed }: { ticket: Tick
 
 function Chip({ children, onRemove }: React.PropsWithChildren<{ onRemove?: () => void }>) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#f6f7f6] border border-[#e7e9e8] pl-2 pr-1 py-[1px] text-[12px] text-[#353735]">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--wati-surface-subtle)] border border-[var(--wati-border-default)] pl-2 pr-1 py-[1px] text-[12px] text-[var(--wati-text-body)]">
       {children}
       {onRemove && (
-        <button type="button" onClick={onRemove} className="rounded-full p-[2px] hover:bg-[#e7e9e8]" aria-label="Remove">
+        <button type="button" onClick={onRemove} className="rounded-full p-[2px] hover:bg-[var(--wati-surface-hover)]" aria-label="Remove">
           <X className="size-3" />
         </button>
       )}
@@ -976,13 +976,13 @@ function AddFromList({ label, options, onPick }: { label: string; options: reado
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[12px] text-[#505451] hover:bg-[#f6f7f6]" aria-label={label}>
+        <button type="button" className="inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[12px] text-[var(--wati-text-subtitle)] hover:bg-[var(--wati-surface-subtle)]" aria-label={label}>
           <Plus className="size-3" /> Add
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[200px] p-1">
         {options.map((o) => (
-          <button key={o} type="button" onClick={() => { onPick(o); setOpen(false); }} className="w-full text-left rounded px-2 py-[6px] text-sm hover:bg-[#f6f7f6]">
+          <button key={o} type="button" onClick={() => { onPick(o); setOpen(false); }} className="w-full text-left rounded px-2 py-[6px] text-sm hover:bg-[var(--wati-surface-subtle)]">
             {o}
           </button>
         ))}
@@ -1003,7 +1003,7 @@ function AssigneePicker({ value, onPick, disabled }: { value: string | null; onP
       <PopoverTrigger asChild>
         <button type="button" disabled={disabled} className={`${TRIGGER} flex items-center justify-between gap-2 rounded-md text-left disabled:pointer-events-none`}>
           {/* Name only: Wati doesn't use initials avatars */}
-          <span className={`min-w-0 truncate ${value ? '' : 'text-[#a3a8a5]'}`}>{value ?? 'Unassigned'}</span>
+          <span className={`min-w-0 truncate ${value ? '' : 'text-[var(--wati-text-disabled)]'}`}>{value ?? 'Unassigned'}</span>
           <ChevronDown className="size-4 shrink-0 opacity-50" />
         </button>
       </PopoverTrigger>
@@ -1046,9 +1046,9 @@ function TicketProperties({
   const created = ticket.activity.find((a) => a.kind === 'event' && a.icon === 'created');
 
   return (
-    <div className="h-full flex flex-col bg-white border-l border-[#e7e9e8]">
+    <div className="h-full flex flex-col bg-white border-l border-[var(--wati-border-default)]">
       <div className={`${HEADER} px-4`}>
-        <h2 className="text-sm font-semibold text-[#1b1d1c]">Details</h2>
+        <h2 className="text-sm font-semibold text-[var(--wati-text-title)]">Details</h2>
       </div>
       <div className="flex-1 overflow-y-auto">
         {/* Three groups, as in PRD R9.4: the ticket's own (editable), then contact and conversation (read only). */}
@@ -1074,7 +1074,7 @@ function TicketProperties({
           )}
           {/* The timers that will move it on their own (R1.5) */}
           {!ticket.deleted && (solveOn || closeOn) && (
-            <p className="-mt-1 pl-[min(40%,96px)] ml-2 text-xs text-[#848a86]">
+            <p className="-mt-1 pl-[min(40%,96px)] ml-2 text-xs text-[var(--wati-text-caption)]">
               {solveOn
                 ? `Solves on ${shortDate(solveOn)} if ${ticket.contactName.split(' ')[0]} doesn’t reply`
                 : `Closes on ${shortDate(closeOn!)}`}
@@ -1092,7 +1092,7 @@ function TicketProperties({
             />
           </Row>
           {ticket.followsConversation && (
-            <p className="-mt-1 pl-[min(40%,96px)] ml-2 text-xs text-[#848a86]">Follows conversation</p>
+            <p className="-mt-1 pl-[min(40%,96px)] ml-2 text-xs text-[var(--wati-text-caption)]">Follows conversation</p>
           )}
           <Row label="Priority" required={req('Priority')} error={err('Priority')}>
             <PickSelect
@@ -1107,8 +1107,8 @@ function TicketProperties({
             <Popover open={dueOpen} onOpenChange={setDueOpen}>
               <PopoverTrigger asChild>
                 <button type="button" disabled={locked} className={`${TRIGGER} flex items-center gap-2 rounded-md text-left disabled:pointer-events-none`}>
-                  <CalendarDays className="size-4 text-[#848a86]" />
-                  <span className={isOverdue(ticket) ? 'text-[var(--wati-text-error-default)] font-medium' : ticket.dueAt ? '' : 'text-[#a3a8a5]'}>
+                  <CalendarDays className="size-4 text-[var(--wati-text-caption)]" />
+                  <span className={isOverdue(ticket) ? 'text-[var(--wati-text-error-default)] font-medium' : ticket.dueAt ? '' : 'text-[var(--wati-text-disabled)]'}>
                     {ticket.dueAt ? ticket.dueAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Set due date'}
                   </span>
                   {isOverdue(ticket) && <span className="text-xs font-medium text-[var(--wati-text-error-default)]">Overdue</span>}
@@ -1283,9 +1283,9 @@ function PropChip({ icon: Icon, children, empty, error, open, onOpenChange, widt
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={`flex h-[28px] max-w-[240px] items-center gap-[6px] rounded-[6px] border px-[8px] text-[13px] leading-[20px] hover:bg-[#f6f7f6] ${
-            error ? 'border-[var(--wati-text-error-default,#d92d20)] text-[var(--wati-text-error-default,#d92d20)]'
-              : `border-[#d9dcda] ${empty ? 'text-[#848a86]' : 'text-[#353735]'}`
+          className={`flex h-[28px] max-w-[240px] items-center gap-[6px] rounded-[6px] border px-[8px] text-[14px] leading-[20px] hover:bg-[var(--wati-surface-subtle)] ${
+            error ? 'border-[var(--wati-border-error-default)] text-[var(--wati-text-error-default)]'
+              : `border-[var(--wati-border-default)] ${empty ? 'text-[var(--wati-text-caption)]' : 'text-[var(--wati-text-body)]'}`
           }`}
         >
           <Icon className="size-[14px] shrink-0" />
@@ -1376,7 +1376,7 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); create(); } }}
           ref={cardRef}
           style={{ transform: `translate(calc(-50% + ${offset.x}px), ${offset.y}px)` }}
-          className="fixed left-1/2 top-[96px] z-50 flex w-[640px] max-w-[calc(100vw-32px)] flex-col rounded-[12px] border border-[#e7e9e8] bg-white shadow-[0_20px_25px_-5px_rgba(27,29,28,0.1),0_8px_10px_-6px_rgba(27,29,28,0.1)] focus:outline-none"
+          className="fixed left-1/2 top-[96px] z-50 flex w-[640px] max-w-[calc(100vw-32px)] flex-col rounded-[12px] border border-[var(--wati-border-default)] bg-white shadow-[0_20px_25px_-5px_rgba(27,29,28,0.1),0_8px_10px_-6px_rgba(27,29,28,0.1)] focus:outline-none"
         >
           <div
             onPointerDown={startDrag}
@@ -1387,20 +1387,20 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
             title="Drag to move"
             className="flex cursor-move touch-none select-none items-center gap-[8px] px-[16px] pt-[12px]"
           >
-            <Ticket_ className="size-[16px] shrink-0 text-[var(--wati-surface-primary-default,#23a455)]" />
-            <DialogPrimitive.Title className="min-w-0 truncate text-[13px] leading-[20px] text-[#505451]">
-              <span className="font-medium text-[#1b1d1c]">New ticket</span>
+            <Ticket_ className="size-[16px] shrink-0 text-[var(--wati-icons-primary-default)]" />
+            <DialogPrimitive.Title className="min-w-0 truncate text-[14px] leading-[20px] text-[var(--wati-text-subtitle)]">
+              <span className="font-medium text-[var(--wati-text-title)]">New ticket</span>
               {link && <> · {link.contact.name} · {link.channel}</>}
             </DialogPrimitive.Title>
-            <button type="button" onClick={requestClose} aria-label="Close" className="ml-auto rounded-[4px] p-[4px] text-[#505451] hover:bg-[#f6f7f6]">
+            <button type="button" onClick={requestClose} aria-label="Close" className="ml-auto rounded-[4px] p-[4px] text-[var(--wati-text-subtitle)] hover:bg-[var(--wati-surface-subtle)]">
               <X className="size-[16px]" />
             </button>
           </div>
 
           {link?.message && (
-            <div className="mx-[16px] mt-[10px] border-l-2 border-[var(--wati-surface-primary-default,#23a455)] pl-[10px]">
-              <p className="line-clamp-2 text-[13px] leading-[20px] text-[#353735]">“{link.message.text}”</p>
-              <p className="text-[12px] leading-[18px] text-[#848a86]">{link.contact.name} · {link.message.at}</p>
+            <div className="mx-[16px] mt-[10px] border-l-2 border-[var(--wati-surface-primary-default)] pl-[10px]">
+              <p className="line-clamp-2 text-[14px] leading-[20px] text-[var(--wati-text-body)]">“{link.message.text}”</p>
+              <p className="text-[12px] leading-[18px] text-[var(--wati-text-caption)]">{link.contact.name} · {link.message.at}</p>
             </div>
           )}
 
@@ -1410,7 +1410,7 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
             onChange={(e) => set({ title: e.target.value })}
             placeholder={need('Title') ? 'Title *' : `Ticket #${nextId.replace('TKT-', '')}`}
             aria-label="Title"
-            className={`mx-[16px] mt-[10px] bg-transparent text-[18px] leading-[28px] font-semibold text-[#1b1d1c] focus:outline-none ${bad('Title') ? 'placeholder:text-[var(--wati-text-error-default,#d92d20)]' : 'placeholder:text-[#a3a8a5]'}`}
+            className={`mx-[16px] mt-[10px] bg-transparent text-[18px] leading-[28px] font-semibold text-[var(--wati-text-title)] focus:outline-none ${bad('Title') ? 'placeholder:text-[var(--wati-text-error-default)]' : 'placeholder:text-[var(--wati-text-disabled)]'}`}
           />
           <textarea
             value={form.description}
@@ -1418,7 +1418,7 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
             placeholder="Add a description"
             aria-label="Description"
             rows={2}
-            className="mx-[16px] mt-[2px] resize-none bg-transparent text-[14px] leading-[20px] text-[#353735] placeholder:text-[#a3a8a5] focus:outline-none"
+            className="mx-[16px] mt-[2px] resize-none bg-transparent text-[14px] leading-[20px] text-[var(--wati-text-body)] placeholder:text-[var(--wati-text-disabled)] focus:outline-none"
           />
 
           <div className="flex flex-wrap items-center gap-[8px] px-[16px] pt-[8px] pb-[12px]">
@@ -1434,7 +1434,7 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
                       {contacts.map((c) => (
                         <CommandItem key={c.id} value={`${c.name} ${c.phone}`} onSelect={() => { set({ contact: c }); setPicker(null); }}>
                           <span className="truncate">{c.name}</span>
-                          <span className="ml-auto text-xs text-[#848a86]">{c.phone}</span>
+                          <span className="ml-auto text-xs text-[var(--wati-text-caption)]">{c.phone}</span>
                         </CommandItem>
                       ))}
                     </CommandList>
@@ -1449,8 +1449,8 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
                 content={
                   <div className="py-[4px]">
                     {NUMBERS.map((n) => (
-                      <button key={n.number} type="button" onClick={() => { set({ number: n.number }); setPicker(null); }} className="flex w-full items-center gap-[8px] px-[12px] py-[8px] text-left text-[14px] text-[#353735] hover:bg-[#f6f7f6]">
-                        WhatsApp · {n.name}<span className="ml-auto text-[12px] text-[#848a86]">{n.number}</span>
+                      <button key={n.number} type="button" onClick={() => { set({ number: n.number }); setPicker(null); }} className="flex w-full items-center gap-[8px] px-[12px] py-[8px] text-left text-[14px] text-[var(--wati-text-body)] hover:bg-[var(--wati-surface-subtle)]">
+                        WhatsApp · {n.name}<span className="ml-auto text-[12px] text-[var(--wati-text-caption)]">{n.number}</span>
                       </button>
                     ))}
                   </div>
@@ -1494,7 +1494,7 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
               content={
                 <div className="py-[4px]">
                   {TICKET_PRIORITIES.map((p) => (
-                    <button key={p} type="button" onClick={() => { set({ priority: p }); setPicker(null); }} className="flex w-full items-center px-[12px] py-[8px] text-left text-[14px] hover:bg-[#f6f7f6]">
+                    <button key={p} type="button" onClick={() => { set({ priority: p }); setPicker(null); }} className="flex w-full items-center px-[12px] py-[8px] text-left text-[14px] hover:bg-[var(--wati-surface-subtle)]">
                       <PriorityMark priority={p} withLabel />
                     </button>
                   ))}
@@ -1535,7 +1535,7 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
                 open={picker === `field:${f.id}`} onOpenChange={pick(`field:${f.id}`)} width={260}
                 content={
                   <div className="p-3 flex flex-col gap-2">
-                    <p className="text-xs font-medium text-[#848a86]">{f.label}</p>
+                    <p className="text-xs font-medium text-[var(--wati-text-caption)]">{f.label}</p>
                     <FieldInput field={f} value={fieldValue(f.label)} onChange={(v) => setField(f.label, v)} />
                   </div>
                 }
@@ -1546,22 +1546,22 @@ export function QuickCreateTicket({ link, contacts = [], nextId, onCreate, onClo
           </div>
 
           {errors.length > 0 && (
-            <p className="px-[16px] pb-[10px] text-[12px] leading-[18px] text-[var(--wati-text-error-default,#d92d20)]">
+            <p className="px-[16px] pb-[10px] text-[12px] leading-[18px] text-[var(--wati-text-error-default)]">
               {errors.map((f) => `${f} is required`).join(' · ')}
             </p>
           )}
 
-          <div className="flex items-center gap-[8px] border-t border-[#e7e9e8] px-[16px] py-[10px]">
+          <div className="flex items-center gap-[8px] border-t border-[var(--wati-border-default)] px-[16px] py-[10px]">
             {confirming ? <>
-              <p className="mr-auto text-[14px] leading-[20px] font-medium text-[#1b1d1c]">Discard this ticket?</p>
+              <p className="mr-auto text-[14px] leading-[20px] font-medium text-[var(--wati-text-title)]">Discard this ticket?</p>
               <Button variant="outline" size="sm" onClick={() => { setConfirming(false); titleRef.current?.focus(); }}>Keep editing</Button>
               <Button variant="destructive" size="sm" onClick={onClose}>Discard</Button>
             </> : <>
-              <p className="mr-auto text-[12px] leading-[18px] text-[#848a86]">{form.follows ? 'Assignee follows the conversation' : ''}</p>
+              <p className="mr-auto text-[12px] leading-[18px] text-[var(--wati-text-caption)]">{form.follows ? 'Assignee follows the conversation' : ''}</p>
               <Button variant="outline" size="sm" onClick={requestClose}>Cancel</Button>
               <Button size="sm" onClick={create}>
                 Create ticket
-                <kbd className="ml-[4px] rounded-[4px] bg-white/20 px-[4px] text-[11px] font-normal">⌘↵</kbd>
+                <kbd className="ml-[4px] rounded-[4px] bg-white/20 px-[4px] text-[10px] font-normal">⌘↵</kbd>
               </Button>
             </>}
           </div>
@@ -1578,7 +1578,7 @@ function CategoryPicker({ value, onPick, disabled }: { value: Ticket['category']
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" disabled={disabled} className={`${TRIGGER} flex items-center justify-between gap-2 rounded-md text-left disabled:pointer-events-none`}>
-          <span className={`truncate ${value[0] ? '' : 'text-[#a3a8a5]'}`}>{value[0] ? pathLabel(value) : 'Select'}</span>
+          <span className={`truncate ${value[0] ? '' : 'text-[var(--wati-text-disabled)]'}`}>{value[0] ? pathLabel(value) : 'Select'}</span>
           <ChevronDown className="size-4 shrink-0 opacity-50" />
         </button>
       </PopoverTrigger>
@@ -1631,7 +1631,7 @@ export function ConversationTickets({ current, others, onOpen, onStatus, onAssig
           </Row>
         </div>
       ) : (
-        <p className="text-[13px] leading-[20px] text-[#848a86]">No open ticket on this conversation</p>
+        <p className="text-[12px] leading-[20px] text-[var(--wati-text-caption)]">No open ticket on this conversation</p>
       )}
       {others.map((t, i) => (
         <Row key={t.id} label={i === 0 ? 'Also open' : ''}>
@@ -1649,11 +1649,11 @@ function TicketLink({ ticket, onOpen }: { ticket: Ticket; onOpen: (t: Ticket) =>
       type="button"
       onClick={() => onOpen(ticket)}
       title={ticket.title}
-      className="group flex h-8 w-[calc(100%+16px)] -mx-2 items-center gap-1 rounded-md px-2 text-left hover:bg-[#f6f7f6]"
+      className="group flex h-8 w-[calc(100%+16px)] -mx-2 items-center gap-1 rounded-md px-2 text-left hover:bg-[var(--wati-surface-subtle)]"
     >
       <span className="shrink-0 text-muted-foreground">{ticket.id.replace('TKT-', '#')}</span>
       <span className="min-w-0 flex-1 truncate group-hover:underline">{ticket.title}</span>
-      <ArrowUpRight className="size-4 shrink-0 text-[#848a86] opacity-0 group-hover:opacity-100" aria-hidden />
+      <ArrowUpRight className="size-4 shrink-0 text-[var(--wati-text-caption)] opacity-0 group-hover:opacity-100" aria-hidden />
     </button>
   );
 }
@@ -1795,7 +1795,7 @@ export function TicketsView({
           />
         ) : (
           <div className="h-full flex items-center justify-center bg-gray-50">
-            <p className="text-gray-500">Select a ticket</p>
+            <p className="text-[var(--wati-text-caption)]">Select a ticket</p>
           </div>
         )}
       </ResizablePanel>

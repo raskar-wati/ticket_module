@@ -308,7 +308,7 @@ export function WatiAIPrompt() {
                 Wati AI
               </span>
             </span>
-            <span className="bg-[#d9d9d9] h-[16px] w-px shrink-0" />
+            <span className="bg-[var(--wati-border-default)] h-[16px] w-px shrink-0" />
 
             <span className="relative flex-1 min-w-0 h-[20px] overflow-hidden text-[14px] leading-[20px]">
               <AnimatePresence mode="popLayout" initial={false}>

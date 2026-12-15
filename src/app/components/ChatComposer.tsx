@@ -475,12 +475,12 @@ export function ChatComposer({
           {strip}
         </div>
       )}
-      <div className={`relative z-10 rounded-[12px] border transition-colors ${noting ? 'border-[#f1e3a6] bg-[#fdf2c4]' : 'border-[#e7e9e8] bg-white'}`}>
+      <div className={`relative z-10 rounded-[12px] border transition-colors ${noting ? 'border-[var(--wati-border-warning-disabled)] bg-[var(--wati-surface-warning-subtle)]' : 'border-[var(--wati-border-default)] bg-[var(--wati-surface-default)]'}`}>
       {/* Text Input and Action Buttons */}
       <div className="p-4">
         <div className="flex flex-col gap-2">
           {onSendNote && !noteOnly && (
-            <div className={`flex gap-[2px] p-[2px] w-fit rounded-[6px] text-[13px] ${noting ? 'bg-black/[0.04]' : 'bg-[#f6f7f6]'}`}>
+            <div className={`flex gap-[2px] p-[2px] w-fit rounded-[6px] text-[12px] ${noting ? 'bg-black/[0.04]' : 'bg-[#f6f7f6]'}`}>
               {(['reply', 'note'] as const).map((m) => (
                 <button
                   key={m}
@@ -503,15 +503,15 @@ export function ChatComposer({
               autoFocus={autoFocus}
               placeholder={noting ? undefined : placeholder}
               aria-label={noting ? `Write a ${noteNoun}, @ to mention a team member` : undefined}
-              className="w-full px-0 py-[6px] bg-transparent resize-none focus:outline-none text-[14px] leading-[20px] placeholder:text-[#a3a8a5]"
+              className="w-full px-0 py-[6px] bg-transparent resize-none focus:outline-none text-[14px] leading-[20px] placeholder:text-[var(--wati-text-placeholder)]"
               rows={1}
               style={{ minHeight: '32px', maxHeight: '120px' }}
             />
             {/* Note placeholder, with the @ shown as a key. */}
             {noting && !message && (
-              <p className="pointer-events-none absolute left-0 top-[6px] flex items-center gap-[4px] text-[14px] leading-[20px] text-[#a3a8a5]">
+              <p className="pointer-events-none absolute left-0 top-[6px] flex items-center gap-[4px] text-[14px] leading-[20px] text-[var(--wati-text-placeholder)]">
                 Write a {noteNoun},
-                <span className="inline-flex items-center justify-center h-[20px] min-w-[20px] px-[4px] rounded-[4px] bg-white text-[#505451] text-[13px] shadow-[0_1px_0_rgba(0,0,0,0.12)]">@</span>
+                <span className="inline-flex items-center justify-center h-[20px] min-w-[20px] px-[4px] rounded-[4px] bg-[var(--wati-surface-default)] text-[var(--wati-text-subtitle)] text-[12px] shadow-[0_1px_0_rgba(0,0,0,0.12)]">@</span>
                 to mention a team member
               </p>
             )}

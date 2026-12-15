@@ -36,9 +36,9 @@ const update = (fn: (c: TicketConfig) => TicketConfig) => setTicketConfig(fn);
 
 // --- Building blocks, as in the Chat tab -------------------------------------------
 
-export const CARD = 'rounded-[12px] bg-[#f6f7f6]';
-const TITLE = 'text-[13px] leading-[19.5px] font-medium text-[#0a0a0a]';
-const HELP = 'text-[12px] leading-[17.4px] text-black/55';
+export const CARD = 'rounded-[12px] bg-[var(--wati-surface-subtle)]';
+const TITLE = 'text-[14px] leading-[20px] font-medium text-[var(--wati-text-title)]';
+const HELP = 'text-[12px] leading-[17.4px] text-[var(--wati-text-caption)]';
 
 /** One setting: title and help on the left, its control on the right. */
 export function SettingRow({ title, help, children }: React.PropsWithChildren<{ title: string; help: string }>) {
@@ -57,7 +57,7 @@ export function SettingRow({ title, help, children }: React.PropsWithChildren<{ 
 function GroupHead({ children, action }: React.PropsWithChildren<{ action?: React.ReactNode }>) {
   return (
     <div className="flex h-8 items-center gap-2 px-1">
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-medium text-[#0a0a0a]">{children}</div>
+      <div className="flex min-w-0 flex-1 items-center gap-2 text-[14px] font-medium text-[var(--wati-text-title)]">{children}</div>
       {action}
     </div>
   );
@@ -69,7 +69,7 @@ const ROW = 'group flex min-h-[44px] items-center gap-3 px-4 py-2';
 
 function AddButton({ onClick, children, disabled }: React.PropsWithChildren<{ onClick: () => void; disabled?: boolean }>) {
   return (
-    <Button variant="ghost" size="sm" className="h-7 px-2 text-[13px] text-[#505451]" onClick={onClick} disabled={disabled}>
+    <Button variant="ghost" size="sm" className="h-7 px-2 text-[14px] text-[var(--wati-text-subtitle)]" onClick={onClick} disabled={disabled}>
       <Plus className="size-[14px]" /> {children}
     </Button>
   );
@@ -83,8 +83,8 @@ function InlineName({ value, onSave, className = '', label, placeholder }: { val
     return (
       <button type="button" onClick={() => { setDraft(value); setEditing(true); }} aria-label={`Rename ${value || label}`}
         className={`group/name inline-flex min-w-0 max-w-full items-center gap-[6px] rounded-md px-1 -mx-1 text-left hover:bg-white ${className}`}>
-        <span className={`truncate ${value ? '' : 'text-[#a3a8a5]'}`}>{value || placeholder}</span>
-        <Pencil className="size-[12px] shrink-0 text-[#a3a8a5] opacity-0 group-hover/name:opacity-100" />
+        <span className={`truncate ${value ? '' : 'text-[var(--wati-text-disabled)]'}`}>{value || placeholder}</span>
+        <Pencil className="size-[12px] shrink-0 text-[var(--wati-text-disabled)] opacity-0 group-hover/name:opacity-100" />
       </button>
     );
   }
@@ -95,7 +95,7 @@ function InlineName({ value, onSave, className = '', label, placeholder }: { val
       onChange={(e) => setDraft(e.target.value)}
       onBlur={save}
       onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); } }}
-      className="h-7 max-w-[300px] bg-white text-[13px]"
+      className="h-7 max-w-[300px] bg-white text-[14px]"
     />
   );
 }
@@ -108,7 +108,7 @@ function AddName({ placeholder, onAdd, onCancel, indent = 0 }: { placeholder: st
     <div className="flex items-center gap-2 px-4 py-2" style={{ paddingLeft: 16 + indent * 20 }}>
       <Input autoFocus value={v} placeholder={placeholder} aria-label={placeholder} onChange={(e) => setV(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { e.stopPropagation(); onCancel(); } }}
-        className="h-8 max-w-[280px] bg-white text-[13px]" />
+        className="h-8 max-w-[280px] bg-white text-[14px]" />
       <Button size="sm" onClick={add} disabled={!v.trim()}>Add</Button>
       <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
     </div>
@@ -132,7 +132,7 @@ function General() {
       </SettingRow>
       <SettingRow title="Solve tickets waiting on the customer after" help="A reply from the customer stops the timer and moves the ticket back to In progress.">
         <Select value={String(c.autoSolveDays ?? 'off')} onValueChange={(v) => update((x) => ({ ...x, autoSolveDays: v === 'off' ? null : Number(v) }))}>
-          <SelectTrigger className="h-8 w-[120px] bg-white text-[13px]" aria-label="Solve tickets waiting on the customer after"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-8 w-[120px] bg-white text-[14px]" aria-label="Solve tickets waiting on the customer after"><SelectValue /></SelectTrigger>
           <SelectContent>
             {AUTO_SOLVE_OPTIONS.map((d) => <SelectItem key={String(d)} value={String(d ?? 'off')}>{d === null ? 'Off' : `${d} ${d === 1 ? 'day' : 'days'}`}</SelectItem>)}
           </SelectContent>
@@ -140,7 +140,7 @@ function General() {
       </SettingRow>
       <SettingRow title="Close solved tickets after" help="Closed tickets can’t be edited. The customer’s next request gets a new ticket.">
         <Select value={String(c.autoCloseDays)} onValueChange={(v) => update((x) => ({ ...x, autoCloseDays: Number(v) }))}>
-          <SelectTrigger className="h-8 w-[120px] bg-white text-[13px]" aria-label="Close solved tickets after"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-8 w-[120px] bg-white text-[14px]" aria-label="Close solved tickets after"><SelectValue /></SelectTrigger>
           <SelectContent>
             {AUTO_CLOSE_OPTIONS.map((d) => <SelectItem key={d} value={String(d)}>{d} {d === 1 ? 'day' : 'days'}</SelectItem>)}
           </SelectContent>
@@ -166,7 +166,7 @@ function AddStatus({ category, onDone }: { category: TicketStatus; onDone: () =>
   return (
     <div className="flex flex-col gap-2 px-4 py-3">
       <div className="flex gap-2">
-        <Input autoFocus placeholder="Status name" aria-label="Status name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={keys} className="h-8 w-[220px] bg-white text-[13px]" />
+        <Input autoFocus placeholder="Status name" aria-label="Status name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={keys} className="h-8 w-[220px] bg-white text-[14px]" />
       </div>
       <div className="flex items-center justify-end gap-2">
         {taken && <p className="mr-auto text-xs text-[var(--wati-text-error-default)]">That name is taken</p>}
@@ -212,16 +212,16 @@ function Statuses({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Tick
           <section key={cat} className="flex flex-col gap-1">
             <GroupHead action={custom && adding !== cat
               ? <AddButton disabled={customCount >= MAX_CUSTOM_STATUSES} onClick={() => setAdding(cat)}>Add status</AddButton>
-              : !custom ? <span className="text-[12px] text-black/45">Default</span> : null}>
+              : !custom ? <span className="text-[12px] text-[var(--wati-text-caption)]">Default</span> : null}>
               <StatusIcon status={cat} /> {cat}
             </GroupHead>
             <div className={LIST}>
               {rows.map((s) => (
                 <div key={s.id} className={`${ROW} ${s.enabled ? '' : 'opacity-50'}`}>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-[13px] text-[#1b1d1c]">
+                    <div className="flex items-center gap-2 text-[14px] text-[var(--wati-text-title)]">
                       <InlineName value={s.name} label="Status name" onSave={(v) => rename(s.id, v)} />
-                      {s.isDefault && custom && <span className="text-[12px] text-black/45">Default</span>}
+                      {s.isDefault && custom && <span className="text-[12px] text-[var(--wati-text-caption)]">Default</span>}
                     </div>
                   </div>
                   {!s.isDefault && <Switch checked={s.enabled} onCheckedChange={(v) => toggle(s.id, v)} aria-label={`${s.name} on`} />}
@@ -272,19 +272,19 @@ function CategoryRows({ nodes, path, tickets, setTickets, open, setOpen, adding,
           <div className={`${ROW} ${n.enabled ? '' : 'opacity-50'}`} style={{ paddingLeft: 12 + level * 20 }}>
             {n.children.length > 0 ? (
               <button type="button" onClick={() => setOpen((s) => { const x = new Set(s); if (x.has(n.id)) x.delete(n.id); else x.add(n.id); return x; })}
-                aria-label={expanded ? `Collapse ${n.name}` : `Expand ${n.name}`} className="rounded p-[2px] text-[#848a86] hover:bg-white">
+                aria-label={expanded ? `Collapse ${n.name}` : `Expand ${n.name}`} className="rounded p-[2px] text-[var(--wati-text-caption)] hover:bg-white">
                 {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
               </button>
             ) : <span className="size-5 shrink-0" />}
-            <div className="min-w-0 flex-1 text-[13px] text-[#1b1d1c]"><InlineName value={n.name} label={`${LEVEL[level]} name`} onSave={rename} /></div>
+            <div className="min-w-0 flex-1 text-[14px] text-[var(--wati-text-title)]"><InlineName value={n.name} label={`${LEVEL[level]} name`} onSave={rename} /></div>
             {level < 2 && (
               <button type="button" title={`Add ${LEVEL[level + 1]}`} aria-label={`Add ${LEVEL[level + 1]} under ${n.name}`}
                 onClick={() => { setAdding(n.id); setOpen((s) => new Set(s).add(n.id)); }}
-                className="rounded p-1 text-[#848a86] opacity-0 hover:bg-white hover:text-[#1b1d1c] group-hover:opacity-100 focus-visible:opacity-100">
+                className="rounded p-1 text-[var(--wati-text-caption)] opacity-0 hover:bg-white hover:text-[var(--wati-text-title)] group-hover:opacity-100 focus-visible:opacity-100">
                 <Plus className="size-4" />
               </button>
             )}
-            <span className="w-[64px] text-right text-[12px] text-black/45 tabular-nums">{count} {count === 1 ? 'ticket' : 'tickets'}</span>
+            <span className="w-[64px] text-right text-[12px] text-[var(--wati-text-caption)] tabular-nums">{count} {count === 1 ? 'ticket' : 'tickets'}</span>
             <Switch checked={n.enabled} aria-label={`${n.name} on`}
               onCheckedChange={(v) => update((x) => ({ ...x, categories: mapTree(x.categories, n.id, (y) => ({ ...y, enabled: v })) }))} />
           </div>
@@ -328,7 +328,7 @@ function Categories({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ti
           }} />
         )}
         <CategoryRows nodes={c.categories} path={[]} tickets={tickets} setTickets={setTickets} open={open} setOpen={setOpen} adding={adding} setAdding={setAdding} />
-        <div className={`${ROW} text-[13px] text-black/45`} style={{ paddingLeft: 12 }}>
+        <div className={`${ROW} text-[12px] text-[var(--wati-text-caption)]`} style={{ paddingLeft: 12 }}>
           <span className="size-5 shrink-0" />
           <span className="flex-1">Uncategorized</span>
           <span className="w-[64px] text-right text-[12px] tabular-nums">{uncategorized} {uncategorized === 1 ? 'ticket' : 'tickets'}</span>
@@ -365,12 +365,12 @@ function AddFieldDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader><DialogTitle className="text-base font-medium">Add field</DialogTitle></DialogHeader>
         <div className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1 text-[13px] font-medium text-[#0a0a0a]">
+          <label className="flex flex-col gap-1 text-[14px] font-medium text-[var(--wati-text-title)]">
             Name
             <Input autoFocus value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Store location" />
             {taken && <span className="text-xs font-normal text-[var(--wati-text-error-default)]">That name is taken</span>}
           </label>
-          <div className="flex flex-col gap-1 text-[13px] font-medium text-[#0a0a0a]">
+          <div className="flex flex-col gap-1 text-[14px] font-medium text-[var(--wati-text-title)]">
             Type
             <Select value={type} onValueChange={(v) => setType(v as FieldType)}>
               <SelectTrigger aria-label="Field type"><SelectValue /></SelectTrigger>
@@ -380,7 +380,7 @@ function AddFieldDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
             </Select>
           </div>
           {needsOptions && (
-            <label className="flex flex-col gap-1 text-[13px] font-medium text-[#0a0a0a]">
+            <label className="flex flex-col gap-1 text-[14px] font-medium text-[var(--wati-text-title)]">
               Options, one per line
               <Textarea rows={4} value={options} onChange={(e) => setOptions(e.target.value)} />
             </label>
@@ -426,7 +426,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
           Ticket fields
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type="button" aria-label="About required fields" className="text-[#848a86] hover:text-[#1b1d1c]"><Info className="size-[14px]" /></button>
+              <button type="button" aria-label="About required fields" className="text-[var(--wati-text-caption)] hover:text-[var(--wati-text-title)]"><Info className="size-[14px]" /></button>
             </TooltipTrigger>
             <TooltipContent side="right" className="max-w-[260px] text-[12px] leading-[17px]">
               Required fields aren’t checked for tickets created by rules, auto-solved tickets, or archived tickets.
@@ -434,7 +434,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
           </Tooltip>
         </GroupHead>
         <div className={LIST}>
-          <div className={`${COLS} px-4 py-2 text-[12px] text-black/45`}>
+          <div className={`${COLS} px-4 py-2 text-[12px] text-[var(--wati-text-caption)]`}>
             <span>Field</span>
             <span>Format</span>
             <span className="text-center">Required to create</span>
@@ -445,10 +445,10 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
             const on = r.field ? r.field.enabled : true;
             return (
               <div key={r.key} className={`${COLS} min-h-[44px] px-4 py-2 ${on ? '' : 'opacity-50'}`}>
-                <div className="min-w-0 text-[13px] text-[#1b1d1c]">
+                <div className="min-w-0 text-[14px] text-[var(--wati-text-title)]">
                   {r.field ? <InlineName value={r.label} label="Field name" onSave={(v) => renameField(r.key, r.label, v)} /> : <span>{r.label}</span>}
                 </div>
-                <span className="truncate text-[13px] text-[#505451]">{r.type}</span>
+                <span className="truncate text-[14px] text-[var(--wati-text-subtitle)]">{r.type}</span>
                 {(['requiredToCreate', 'requiredToSolve'] as const).map((list) => (
                   <span key={list} className="flex justify-center">
                     <Checkbox
@@ -456,7 +456,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
                       disabled={!on}
                       onCheckedChange={(v) => flip(list, r.label, v === true)}
                       aria-label={`${r.label} ${list === 'requiredToCreate' ? 'required to create' : 'required to solve'}`}
-                      className="border-[#a3a8a5] bg-white data-[state=checked]:border-[#23a455]"
+                      className="border-[var(--wati-border-hover)] bg-white data-[state=checked]:border-[var(--wati-border-primary-default)]"
                     />
                   </span>
                 ))}
@@ -471,7 +471,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
 
       <section className="flex flex-col gap-1">
         <GroupHead action={!newTag && <AddButton onClick={() => setNewTag(true)}>Add tag</AddButton>}>
-          Ticket tags <span className="font-normal text-[12px] text-black/45">Separate from contact tags</span>
+          Ticket tags <span className="font-normal text-[12px] text-[var(--wati-text-caption)]">Separate from contact tags</span>
         </GroupHead>
         <div className={LIST}>
           {newTag && (
@@ -484,7 +484,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
           )}
           {c.tags.map((t) => (
             <div key={t.id} className={`${ROW} ${t.enabled ? '' : 'opacity-50'}`}>
-              <div className="min-w-0 flex-1 text-[13px] text-[#1b1d1c]">
+              <div className="min-w-0 flex-1 text-[14px] text-[var(--wati-text-title)]">
                 <InlineName value={t.name} label="Tag name" onSave={(name) => {
                   const n = name.toLowerCase();
                   if (!n || c.tags.some((x) => x.id !== t.id && x.name === n)) return;
@@ -492,7 +492,7 @@ function Fields({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Ticket
                   setTickets((all) => all.map((k) => (k.tags.includes(t.name) ? { ...k, tags: k.tags.map((g) => (g === t.name ? n : g)) } : k)));
                 }} />
               </div>
-              <span className="w-[64px] text-right text-[12px] text-black/45 tabular-nums">{tagUse(t.name)} {tagUse(t.name) === 1 ? 'ticket' : 'tickets'}</span>
+              <span className="w-[64px] text-right text-[12px] text-[var(--wati-text-caption)] tabular-nums">{tagUse(t.name)} {tagUse(t.name) === 1 ? 'ticket' : 'tickets'}</span>
               <Switch checked={t.enabled} aria-label={`${t.name} on`} onCheckedChange={(v) => update((x) => ({ ...x, tags: x.tags.map((y) => (y.id === t.id ? { ...y, enabled: v } : y)) }))} />
             </div>
           ))}
@@ -512,7 +512,7 @@ export function TicketSettings({ section, onSectionChange, tickets, setTickets }
       <nav aria-label="Ticket settings" className="flex gap-5 border-b border-black/[0.06] mb-4">
         {TICKET_SETTINGS_SECTIONS.map((s) => (
           <button key={s.id} type="button" onClick={() => onSectionChange(s.id)} aria-current={section === s.id ? 'page' : undefined}
-            className={`-mb-px border-b-2 pb-2 text-[13px] ${section === s.id ? 'border-[#23a455] font-medium text-[#0a0a0a]' : 'border-transparent text-black/60 hover:text-[#0a0a0a]'}`}>
+            className={`-mb-px border-b-2 pb-2 text-[14px] ${section === s.id ? 'border-[var(--wati-border-primary-default)] font-medium text-[var(--wati-text-title)]' : 'border-transparent text-[var(--wati-text-subtitle)] hover:text-[var(--wati-text-title)]'}`}>
             {s.label}
           </button>
         ))}

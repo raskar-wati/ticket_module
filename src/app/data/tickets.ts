@@ -11,8 +11,8 @@ export const TICKET_PRIORITIES: TicketPriority[] = ['Urgent', 'High', 'Normal', 
 
 /** Colours come from Harmony; statuses without a Harmony hue use the neutral greys. */
 export const STATUS_STYLE: Record<TicketStatus, string> = {
-  New: 'bg-[#e8f1fd] text-[var(--info-dark)]',
-  'In progress': 'bg-[var(--wati-surface-warning-subtle)] text-[#9a5b00]',
+  New: 'bg-[var(--wati-utility-business-light)] text-[var(--wati-link-default)]',
+  'In progress': 'bg-[var(--wati-surface-warning-subtle)] text-[var(--wati-text-warning-hover)]',
   'Waiting on customer': 'bg-[var(--grey-100)] text-[var(--grey-800)]',
   'Waiting on team': 'bg-[var(--grey-100)] text-[var(--grey-800)]',
   Solved: 'bg-[var(--wati-surface-success-subtle)] text-[var(--wati-text-success-default)]',

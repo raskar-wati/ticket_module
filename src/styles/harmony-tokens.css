@@ -105,6 +105,7 @@
   --wati-text-error-default:     #ec3244;
   --wati-text-warning-default:   #eb991f;
   --wati-text-success-default:   #186d38;
+  --wati-text-warning-hover:     #e58b02;
 
   /* ── Borders ── */
   --wati-border-default:           #e7e9e8;
@@ -113,13 +114,25 @@
   --wati-border-primary-default:   #23a455;
   --wati-border-error-default:     #ec3244;
   --wati-border-success-default:   #1f934c;
+  --wati-border-subtle:            #f6f7f6;
+  --wati-border-warning-default:   #eb991f;
+  --wati-border-warning-disabled:  #fedeae;
+  --wati-divider-light:            #e7e9e8;
+
+  /* ── Utility ── */
+  --wati-utility-business-light:   #eef2ff;
+
+  /* ── Links ── */
+  --wati-link-default:             #0c70ea;
+  --wati-link-hover:               #4891ea;
 
   /* ── Icons ── */
   --wati-icons-dark:      #353735;
   --wati-icons-light:     #505451;
   --wati-icons-subtle:    #848a86;
   --wati-icons-disabled:  #ced0ce;
-  --wati-icons-negative:  #ffffff;  /* derived — referenced in Button spec but not in Icon table */
+  --wati-icons-negative:  #ffffff;
+  --wati-icons-primary-default: #23a455;  /* derived — referenced in Button spec but not in Icon table */
 
   /* ════════════════════════════════════════════════════════════════
      TYPOGRAPHY

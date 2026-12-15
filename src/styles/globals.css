@@ -344,9 +344,9 @@ html {
   @keyframes wshake { 0%, 55%, 100% { transform: rotate(0deg); } 8%, 24%, 40% { transform: rotate(-14deg); } 16%, 32%, 48% { transform: rotate(14deg); } }
   @keyframes wrecdot { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
 }
-/* Ticket Details: every property value at 13px, whatever size its control
-   sets on its own (pills, chips and selects); hints under a row stay 12px. */
+/* Ticket Details: every property value at Harmony body size (14px), whatever
+   size its control sets on its own (pills, chips and selects); hints stay 12px. */
 .prop-value,
 .prop-value :is(.text-sm, .text-\[12px\], .text-\[14px\]) {
-  font-size: 13px;
+  font-size: var(--wati-font-size-sm);
 }

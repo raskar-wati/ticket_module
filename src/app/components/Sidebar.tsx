@@ -253,7 +253,7 @@ export function Sidebar({
   };
 
   const getChannelIconColor = (channelName: string, isSelected: boolean) => {
-    if (!isSelected) return 'text-gray-400';
+    if (!isSelected) return 'text-[var(--wati-icons-subtle)]';
     
     switch (channelName) {
       case 'WhatsApp':
@@ -261,7 +261,7 @@ export function Sidebar({
       case 'WhatsApp Calls':
         return 'text-green-500';
       case 'VoIP':
-        return 'text-gray-900';
+        return 'text-[var(--wati-text-title)]';
       case 'Instagram':
         return 'text-purple-500';
       case 'Messenger':
@@ -273,12 +273,12 @@ export function Sidebar({
       case 'All Channels':
         return 'text-blue-600';
       default:
-        return 'text-gray-400';
+        return 'text-[var(--wati-icons-subtle)]';
     }
   };
 
   const getChannelBackgroundColor = (channelName: string, isSelected: boolean) => {
-    if (!isSelected) return 'hover:bg-gray-50 text-gray-700';
+    if (!isSelected) return 'hover:bg-[var(--wati-surface-subtle)] text-[var(--wati-text-body)]';
     
     switch (channelName) {
       case 'WhatsApp':
@@ -286,7 +286,7 @@ export function Sidebar({
       case 'WhatsApp Calls':
         return 'bg-green-50 text-green-700';
       case 'VoIP':
-        return 'bg-gray-100 text-gray-900';
+        return 'bg-[var(--wati-surface-hover)] text-[var(--wati-text-title)]';
       case 'Instagram':
         return 'bg-purple-50 text-purple-700';
       case 'Messenger':
@@ -298,7 +298,7 @@ export function Sidebar({
       case 'All Channels':
         return 'bg-blue-50 text-blue-700';
       default:
-        return 'bg-gray-50 text-gray-700';
+        return 'bg-[var(--wati-surface-subtle)] text-[var(--wati-text-body)]';
     }
   };
 
@@ -368,7 +368,7 @@ export function Sidebar({
               {channel.name}
             </span>
             {selectedAccountsCount > 0 && (
-              <span className={`ml-1 text-xs text-gray-500 transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : 'opacity-100'}`}>
+              <span className={`ml-1 text-xs text-[var(--wati-text-caption)] transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : 'opacity-100'}`}>
                 ({selectedAccountsCount})
               </span>
             )}
@@ -390,9 +390,9 @@ export function Sidebar({
                   e.stopPropagation();
                   setIsPopoverOpen(!isPopoverOpen);
                 }}
-                className="p-1 rounded hover:bg-gray-100 transition-colors cursor-pointer"
+                className="p-1 rounded hover:bg-[var(--wati-surface-hover)] transition-colors cursor-pointer"
               >
-                <ChevronRight className="w-3 h-3 text-gray-600 hover:text-primary transition-colors" />
+                <ChevronRight className="w-3 h-3 text-[var(--wati-text-subtitle)] hover:text-primary transition-colors" />
               </div>
             </ChannelPopover>
             
@@ -448,7 +448,7 @@ export function Sidebar({
   };
 
   return (
-    <div className={`bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out overflow-hidden ${isCollapsed ? 'w-0 min-w-0' : 'w-64 min-w-64'}`}>
+    <div className={`bg-white border-r border-[var(--wati-border-default)] flex flex-col transition-all duration-300 ease-in-out overflow-hidden ${isCollapsed ? 'w-0 min-w-0' : 'w-64 min-w-64'}`}>
       <div className={`flex-1 min-h-0 overflow-y-auto transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : 'opacity-100'}`}>
         {/* Header */}
         {/* 56px header — its bottom line continues across every column */}
@@ -475,13 +475,13 @@ export function Sidebar({
               {ticketViews.map((view) => (
                 <React.Fragment key={view.name}>
                 {/* Solved and Archived sit apart from the working views. */}
-                {view.name === 'Solved' && <div className="my-2 h-px bg-gray-200" />}
+                {view.name === 'Solved' && <div className="my-2 h-px bg-[var(--wati-border-default)]" />}
                 <button
                   onClick={() => onTicketViewChange?.(view.name)}
                   className={`group w-full min-h-9 flex items-center justify-between p-2 rounded-md text-xs transition-colors ${
                     selectedTicketView === view.name
                       ? 'bg-green-50 text-green-700'
-                      : 'hover:bg-gray-50 text-gray-700'
+                      : 'hover:bg-[var(--wati-surface-subtle)] text-[var(--wati-text-body)]'
                   }`}
                 >
                   <span className="min-w-0 truncate whitespace-nowrap">{view.name}</span>
@@ -518,18 +518,18 @@ export function Sidebar({
 
         {mode === 'inbox' && (<>
         {/* Channels */}
-        <div className="border-b border-gray-200">
+        <div className="border-b border-[var(--wati-border-default)]">
           <button
             onClick={() => toggleSection('channels')}
-            className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors"
+            className="w-full flex items-center justify-between p-4 hover:bg-[var(--wati-surface-subtle)] transition-colors"
           >
             <div className="flex items-center">
               {expandedSections.includes('channels') ? (
-                <ChevronDown className="w-4 h-4 text-gray-400 mr-2" />
+                <ChevronDown className="w-4 h-4 text-[var(--wati-icons-subtle)] mr-2" />
               ) : (
-                <ChevronRight className="w-4 h-4 text-gray-400 mr-2" />
+                <ChevronRight className="w-4 h-4 text-[var(--wati-icons-subtle)] mr-2" />
               )}
-              <span className="text-xs text-gray-600 font-medium whitespace-nowrap">Channels</span>
+              <span className="text-xs text-[var(--wati-text-subtitle)] font-medium whitespace-nowrap">Channels</span>
             </div>
 
           </button>
@@ -545,7 +545,7 @@ export function Sidebar({
 
         {/* Critical Filters - Hidden for call channels */}
         {selectedChannel !== 'WhatsApp Calls' && selectedChannel !== 'VoIP' && (
-          <div className="border-b border-gray-200 px-4 py-3">
+          <div className="border-b border-[var(--wati-border-default)] px-4 py-3">
             <div className="space-y-1">
               {criticalFilters.map((filter) => (
                 <button
@@ -554,7 +554,7 @@ export function Sidebar({
                   className={`w-full flex items-center justify-between p-2 rounded-md text-xs transition-colors ${
                     selectedFilter === filter.name
                       ? 'bg-green-50 text-green-700'
-                      : 'hover:bg-gray-50 text-gray-700'
+                      : 'hover:bg-[var(--wati-surface-subtle)] text-[var(--wati-text-body)]'
                   }`}
                 >
                   <span className="whitespace-nowrap">{filter.name}</span>
@@ -569,7 +569,7 @@ export function Sidebar({
 
         {/* WhatsApp Calls Filters - Shown only for WhatsApp Calls */}
         {selectedChannel === 'WhatsApp Calls' && (
-          <div className="border-b border-gray-200 px-4 py-3">
+          <div className="border-b border-[var(--wati-border-default)] px-4 py-3">
             <div className="space-y-1">
               {whatsAppCallsFilters.map((filter) => (
                 <button
@@ -578,7 +578,7 @@ export function Sidebar({
                   className={`w-full flex items-center justify-between p-2 rounded-md text-xs transition-colors ${
                     selectedFilter === filter.name
                       ? 'bg-green-50 text-green-700'
-                      : 'hover:bg-gray-50 text-gray-700'
+                      : 'hover:bg-[var(--wati-surface-subtle)] text-[var(--wati-text-body)]'
                   }`}
                 >
                   <span className="whitespace-nowrap">{filter.name}</span>
@@ -590,9 +590,9 @@ export function Sidebar({
             </div>
 
             {/* QA Scorecards section */}
-            <div className="mt-4 pt-3 border-t border-gray-100">
+            <div className="mt-4 pt-3 border-t border-[var(--wati-border-subtle)]">
               <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium uppercase tracking-wide">
+                <div className="flex items-center gap-1.5 text-xs text-[var(--wati-text-caption)] font-medium uppercase tracking-wide">
                   <ClipboardList className="w-3.5 h-3.5" />
                   QA Scorecards
                 </div>
@@ -607,14 +607,14 @@ export function Sidebar({
               </div>
               <button
                 onClick={onOpenScorecardBuilder}
-                className="w-full flex items-center justify-between p-2 rounded-md text-xs text-gray-600 hover:bg-gray-50 transition-colors"
+                className="w-full flex items-center justify-between p-2 rounded-md text-xs text-[var(--wati-text-subtitle)] hover:bg-[var(--wati-surface-subtle)] transition-colors"
               >
                 <span className="whitespace-nowrap text-xs">Sales Quality — Q2</span>
                 <span className="text-xs bg-green-50 text-green-700 px-1.5 py-0.5 rounded-full">Active</span>
               </button>
               <button
                 onClick={onOpenScorecardBuilder}
-                className="w-full flex items-center justify-between p-2 rounded-md text-xs text-gray-600 hover:bg-gray-50 transition-colors"
+                className="w-full flex items-center justify-between p-2 rounded-md text-xs text-[var(--wati-text-subtitle)] hover:bg-[var(--wati-surface-subtle)] transition-colors"
               >
                 <span className="whitespace-nowrap text-xs">Support CSAT Audit</span>
                 <span className="text-xs bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded-full">Paused</span>
@@ -625,9 +625,9 @@ export function Sidebar({
 
         {/* VoIP Section - Shown only for VoIP */}
         {selectedChannel === 'VoIP' && (
-          <div className="border-b border-gray-200 px-4 py-3">
-            <div className="flex items-center gap-1.5 mb-3 text-xs text-gray-500 font-medium uppercase tracking-wide">
-              <Waypoints className="w-3.5 h-3.5 text-gray-900" />
+          <div className="border-b border-[var(--wati-border-default)] px-4 py-3">
+            <div className="flex items-center gap-1.5 mb-3 text-xs text-[var(--wati-text-caption)] font-medium uppercase tracking-wide">
+              <Waypoints className="w-3.5 h-3.5 text-[var(--wati-text-title)]" />
               VoIP Calling
             </div>
 
@@ -643,18 +643,18 @@ export function Sidebar({
 
         {/* More Filters Section - Hidden for call channels */}
         {selectedChannel !== 'WhatsApp Calls' && selectedChannel !== 'VoIP' && (
-          <div className="border-b border-gray-200">
+          <div className="border-b border-[var(--wati-border-default)]">
             <button
               onClick={() => toggleSection('more')}
-              className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors"
+              className="w-full flex items-center justify-between p-4 hover:bg-[var(--wati-surface-subtle)] transition-colors"
             >
               <div className="flex items-center">
                 {expandedSections.includes('more') ? (
-                  <ChevronDown className="w-4 h-4 text-gray-400 mr-2" />
+                  <ChevronDown className="w-4 h-4 text-[var(--wati-icons-subtle)] mr-2" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-gray-400 mr-2" />
+                  <ChevronRight className="w-4 h-4 text-[var(--wati-icons-subtle)] mr-2" />
                 )}
-                <span className="text-xs text-gray-600 font-medium whitespace-nowrap">
+                <span className="text-xs text-[var(--wati-text-subtitle)] font-medium whitespace-nowrap">
                   {expandedSections.includes('more') ? 'Less' : 'More'}
                 </span>
               </div>
@@ -664,7 +664,7 @@ export function Sidebar({
               <div className="px-4 pb-4">
                 <div className="space-y-1">
                   {moreFilters.length === 0 ? (
-                    <div className="p-2 text-xs text-gray-500 text-center">
+                    <div className="p-2 text-xs text-[var(--wati-text-caption)] text-center">
                       No additional filters.
                     </div>
                   ) : (
@@ -674,7 +674,7 @@ export function Sidebar({
                         className={`w-full flex items-center justify-between p-2 rounded-md text-xs transition-colors group ${
                           selectedFilter === filter.name
                             ? 'bg-green-50 text-green-700'
-                            : 'hover:bg-gray-50 text-gray-700'
+                            : 'hover:bg-[var(--wati-surface-subtle)] text-[var(--wati-text-body)]'
                         }`}
                       >
                         <button
@@ -733,9 +733,9 @@ export function Sidebar({
         <button
           type="button"
           onClick={onSettingsClick}
-          className="w-full flex items-center gap-2 p-2 rounded-md text-xs text-gray-700 hover:bg-gray-50 transition-colors"
+          className="w-full flex items-center gap-2 p-2 rounded-md text-xs text-[var(--wati-text-body)] hover:bg-[var(--wati-surface-subtle)] transition-colors"
         >
-          <Settings className="w-4 h-4 text-gray-500" />
+          <Settings className="w-4 h-4 text-[var(--wati-text-caption)]" />
           <span className="whitespace-nowrap">Settings</span>
         </button>
       </div>}

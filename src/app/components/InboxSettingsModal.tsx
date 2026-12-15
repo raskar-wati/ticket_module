@@ -60,7 +60,7 @@ export function InboxSettingsModal({ open, onOpenChange, tab, onTabChange, ticke
           className="fixed left-1/2 top-1/2 z-50 flex h-[min(760px,calc(100vh-32px))] w-[min(880px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[16px] bg-white shadow-[0_20px_60px_rgba(0,0,0,0.2)] focus:outline-none"
         >
           <div className="flex shrink-0 items-center justify-between border-b border-black/[0.06] px-5 py-4">
-            <DialogPrimitive.Title className="text-base font-medium leading-6 tracking-[-0.006em] text-[#0a0a0a]">Team Inbox settings</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="text-base font-medium leading-6 tracking-[-0.006em] text-[var(--wati-text-title)]">Team Inbox settings</DialogPrimitive.Title>
             <DialogPrimitive.Close aria-label="Close" className="flex size-7 items-center justify-center rounded-full text-[#505451] hover:bg-black/5">
               <X className="size-4" />
             </DialogPrimitive.Close>
@@ -75,8 +75,8 @@ export function InboxSettingsModal({ open, onOpenChange, tab, onTabChange, ticke
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => onTabChange(t.id)}
-                  className={`rounded-[8px] py-[6px] text-[13px] leading-[19.5px] tracking-[-0.006em] ${
-                    tab === t.id ? 'bg-white font-medium text-[#0a0a0a] shadow-[0_1px_1px_rgba(0,0,0,0.06)]' : 'text-black/60 hover:text-[#0a0a0a]'
+                  className={`rounded-[8px] py-[6px] text-[14px] leading-[20px] tracking-[-0.006em] ${
+                    tab === t.id ? 'bg-white font-medium text-[var(--wati-text-title)] shadow-[0_1px_1px_rgba(0,0,0,0.06)]' : 'text-[var(--wati-text-subtitle)] hover:text-[var(--wati-text-title)]'
                   }`}
                 >
                   {t.label}
@@ -87,7 +87,7 @@ export function InboxSettingsModal({ open, onOpenChange, tab, onTabChange, ticke
             <div className="-mx-5 mt-4 min-h-0 flex-1 overflow-y-auto px-5 pb-1">
               {tab === 'chat' && <ChatTab />}
               {(tab === 'call' || tab === 'groups') && (
-                <p className="px-1 py-6 text-[13px] text-black/55">{tab === 'call' ? 'Call' : 'Groups'} settings aren’t part of this prototype.</p>
+                <p className="px-1 py-6 text-[12px] text-[var(--wati-text-caption)]">{tab === 'call' ? 'Call' : 'Groups'} settings aren’t part of this prototype.</p>
               )}
               {tab === 'tickets' && (
                 <TicketSettings section={ticketSection} onSectionChange={onTicketSectionChange} tickets={tickets} setTickets={setTickets} />

@@ -137,7 +137,7 @@ export default function TopNavigation(props: TopNavigationProps) {
         <Notifications {...props} />
         <Separator />
         <div className="flex flex-col items-center justify-center w-[83px] text-[12px] leading-[16px] whitespace-nowrap">
-          <p className="font-medium text-[#1b74e3]">CONNECTED</p>
+          <p className="font-medium text-[var(--wati-link-default)]">CONNECTED</p>
           <p className="font-semibold text-[#23a455]">+1234567890</p>
         </div>
         <Separator />
