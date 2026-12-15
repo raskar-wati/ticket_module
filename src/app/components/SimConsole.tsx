@@ -10,13 +10,19 @@ import { getLang, LANGS, setLang } from '../lib/i18n';
 const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
-export function SimConsole({ open, onOpenChange, active, onRun, onReset }: {
+export type SimRole = 'admin' | 'operator' | 'tickets';
+const ROLES: { id: SimRole; label: string }[] = [{ id: 'admin', label: 'Administrator' }, { id: 'operator', label: 'Operator' }];
+
+export function SimConsole({ open, onOpenChange, active, onRun, onReset, role, onRole }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Index into USE_CASES of the case on screen; -1 before one is picked. */
   active: number;
   onRun: (index: number) => void;
   onReset: () => void;
+  /** Who's signed in: an Administrator has Tickets and Settings; an Operator has neither. */
+  role: SimRole;
+  onRole: (role: SimRole) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
 
@@ -75,6 +81,20 @@ export function SimConsole({ open, onOpenChange, active, onRun, onReset }: {
                 ))}
               </div>
             ))}
+          </div>
+          <div className="flex items-center gap-[8px] border-t border-white/10 px-[12px] py-[8px] shrink-0">
+            <span className="flex-1 text-[12px] text-white/40">Signed in as</span>
+            <div role="radiogroup" aria-label="Signed in as" className="flex rounded-[6px] border border-white/15 p-[2px]">
+              {ROLES.map((r) => {
+                const on = role === r.id;
+                return (
+                  <button key={r.id} type="button" role="radio" aria-checked={on} onClick={() => !on && onRole(r.id)}
+                    className={`h-[22px] rounded-[4px] px-[8px] text-[12px] ${on ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white'}`}>
+                    {r.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="flex items-center gap-[8px] border-t border-white/10 px-[12px] py-[8px] shrink-0">
             <span className="flex-1 text-[12px] text-white/40">Language</span>

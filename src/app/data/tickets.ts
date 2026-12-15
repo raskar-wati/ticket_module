@@ -385,20 +385,20 @@ export function sampleTickets(): Ticket[] {
 
 // --- Views -------------------------------------------------------------------
 
-export const TICKET_VIEWS = ['My open', 'All open', 'Unassigned', 'Overdue', 'All tickets', 'Deleted', 'Archived'] as const;
+export const TICKET_VIEWS = ['My open', 'All open', 'Unassigned', 'Overdue', 'All tickets', 'Solved', 'Archived'] as const;
 export type TicketView = typeof TICKET_VIEWS[number];
 
 export const isOverdue = (t: Ticket) => !!t.dueAt && isOpen(t.status) && t.dueAt.getTime() < Date.now();
 
 export function inView(t: Ticket, view: TicketView): boolean {
-  // Deleted tickets only show in Deleted, until they're restored (R1.6).
-  if (view === 'Deleted') return !!t.deleted;
+  // Deleted tickets leave every view; Undo right after deleting restores them (R1.6).
   if (t.deleted) return false;
   switch (view) {
     case 'My open': return t.assignee === ME && isOpen(t.status);
     case 'All open': return isOpen(t.status);
     case 'Unassigned': return !t.assignee && isOpen(t.status);
     case 'Overdue': return isOverdue(t);
+    case 'Solved': return t.status === 'Solved';
     // Archived tickets, until they close or are unarchived (R1.6).
     case 'Archived': return !!t.noActionNeeded;
     default: return true;
@@ -512,7 +512,8 @@ export function sampleNotifications(): TicketNotification[] {
 export type StatusDef = { id: string; name: string; category: TicketStatus; description?: string; isDefault: boolean; enabled: boolean };
 export type CategoryNode = { id: string; name: string; enabled: boolean; children: CategoryNode[] };
 export type TagDef = { id: string; name: string; enabled: boolean };
-export type FieldType = 'text' | 'number' | 'date' | 'select' | 'multiselect' | 'yesno';
+// The same types as contact custom attributes (R9.8).
+export type FieldType = 'text' | 'longtext' | 'number' | 'decimal' | 'date' | 'datetime' | 'select' | 'multiselect' | 'yesno' | 'url';
 export type FieldDef = { id: string; label: string; type: FieldType; options: string[]; enabled: boolean };
 /** Built-in attributes that can be required (R9.7); custom fields are required by their label. */
 export const BUILT_IN_REQUIRABLE = ['Title', 'Category', 'Assignee', 'Priority', 'Ticket tags'] as const;
@@ -539,7 +540,8 @@ export const AUTO_CLOSE_OPTIONS = [1, 2, 3, 4, 5, 7, 14, 21, 28] as const;
 export const CUSTOMIZABLE: TicketStatus[] = ['In progress', 'Waiting on customer', 'Waiting on team', 'Solved'];
 export const MAX_CUSTOM_STATUSES = 30;
 export const FIELD_TYPE_LABEL: Record<FieldType, string> = {
-  text: 'Text', number: 'Number', date: 'Date', select: 'Drop-down', multiselect: 'Multi-select', yesno: 'Yes / no',
+  text: 'Text', longtext: 'Long text', number: 'Number', decimal: 'Decimal', date: 'Date', datetime: 'Date and time',
+  select: 'Drop-down', multiselect: 'Multi-select', yesno: 'Yes / no', url: 'URL',
 };
 
 let uid = 0;

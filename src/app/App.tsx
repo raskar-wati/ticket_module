@@ -26,7 +26,7 @@ import { ConversationLink, ConversationTickets, NewTicketForm, QuickCreateTicket
 import { EventIcon, getTicketConfig, STATUS_OPTIONS, SYSTEM, missingRequired, resetTicketConfig, setTicketConfig, TICKET_VIEWS, Ticket, TicketNotification, TicketView, applyPatch, inView, isOpen, nextTicketId, nowLabel, runTimers, sampleNotifications, sampleTickets, watchersOf } from './data/tickets';
 import { ResolveConversationDialog } from './components/ResolveConversationDialog';
 import { Toaster, toast } from 'sonner';
-import { SimConsole } from './components/SimConsole';
+import { SimConsole, type SimRole } from './components/SimConsole';
 import { Sim, USE_CASES } from './lib/scenarios';
 import { boutiqueStart, seedOthers } from './lib/aiInbox';
 import { showInfoToast, showSuccessToast } from './components/HarmonyToast';
@@ -315,7 +315,17 @@ function TeamInbox() {
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [inboxMode, setInboxMode] = useState<'inbox' | 'tickets'>('tickets');
   // Ticket access only (NF): no Team Inbox tab, no conversations.
-  const [ticketsOnly, setTicketsOnly] = useState(false);
+  // Who's signed in (demo): an Administrator has Tickets and Settings; an Operator has
+  // neither; 'tickets' is the ticket-access-only role (PRD NF).
+  const [role, setRole] = useState<SimRole>('admin');
+  const ticketsOnly = role === 'tickets';
+  const canTickets = role !== 'operator';
+  const changeRole = (r: SimRole) => {
+    setRole(r);
+    setInboxMode(r === 'tickets' ? 'tickets' : r === 'operator' ? 'inbox' : inboxMode);
+    setInboxSettingsOpen(false);
+    setCreating(null);
+  };
   const [tickets, setTickets] = useState<Ticket[]>(sampleTickets);
   // Lands on My open (R6.1).
   const [ticketView, setTicketView] = useState<string>('My open');
@@ -328,11 +338,11 @@ function TeamInbox() {
     return !!v && !t.deleted && matchesFilters(t, v.filters);
   };
   const countOf = (name: string) => tickets.filter((t) => inAnyView(t, name)).length;
-  const presets = TICKET_VIEWS.filter((v) => v !== 'Deleted' && v !== 'Archived');
+  const presets = TICKET_VIEWS.filter((v) => v !== 'Solved' && v !== 'Archived');
   const ticketViews = [
     ...presets.map((name) => ({ name, count: countOf(name) })),
     ...ticketCustomViews.map((c) => ({ name: c.name, count: countOf(c.name), customId: c.id })),
-    { name: 'Deleted', count: countOf('Deleted') },
+    { name: 'Solved', count: countOf('Solved') },
     { name: 'Archived', count: countOf('Archived') },
   ];
   const viewTickets = (() => {
@@ -357,7 +367,7 @@ function TeamInbox() {
   const openTicket = (t: Ticket) => {
     setAnalyticsOpen(false);
     setInboxMode('tickets');
-    if (!inAnyView(t, ticketView)) setTicketView(t.deleted ? 'Deleted' : 'All tickets');
+    if (!inAnyView(t, ticketView)) setTicketView('All tickets');
     setSelectedTicketId(t.id);
   };
   const createTicket = (form: NewTicketForm) => {
@@ -516,7 +526,7 @@ function TeamInbox() {
   const [resolving, setResolving] = useState<string | null>(null);
   const setConversationStatus = (conversationId: string, value: string) => {
     const open = tickets.filter((t) => live(t) && t.conversationId === conversationId && isOpen(t.status));
-    if (value === 'Solved' && open.length > 0) { setResolving(conversationId); return; }
+    if (value === 'Solved' && open.length > 0 && canTickets) { setResolving(conversationId); return; }
     setConvStatus((s) => ({ ...s, [conversationId]: value }));
     aiInbox.logEvent(conversationId, `${ME} changed the conversation status to ${value}`);
   };
@@ -616,10 +626,10 @@ function TeamInbox() {
       setSelectedChannel('All Channels');
       setSelectedFilter('All Chats');
       setRightPanelOpen(true);
-      setTicketsOnly(false);
+      setRole('admin');
       setTicketCustomViews([]);
     },
-    ticketAccessOnly: () => { setTicketsOnly(true); setInboxMode('tickets'); },
+    ticketAccessOnly: () => changeRole('tickets'),
     showTickets: (view, id) => {
       setInboxMode('tickets');
       setTicketView(view);
@@ -670,7 +680,7 @@ function TeamInbox() {
 
   return (
     <div className="flex flex-col h-screen bg-[#f5f6fa] overflow-hidden">
-      <SimConsole open={simOpen} onOpenChange={setSimOpen} active={simCase} onRun={runCase} onReset={() => { setSimCase(-1); sim.reset(); }} />
+      <SimConsole open={simOpen} onOpenChange={setSimOpen} active={simCase} onRun={runCase} onReset={() => { setSimCase(-1); sim.reset(); }} role={role} onRole={changeRole} />
       {/* App shell: global header, product rail, then the module in a card */}
       <InboxSettingsModal
         open={inboxSettingsOpen}
@@ -724,12 +734,13 @@ function TeamInbox() {
         chatCounts={chatCounts}
         customFilters={customFilters}
         onCustomFilterDelete={handleCustomFilterDelete}
-        onSettingsClick={() => { setInboxSettingsTab(inboxMode === 'tickets' ? 'tickets' : 'chat'); setInboxSettingsOpen(true); }}
+        // Settings are for Owners and Administrators only.
+        onSettingsClick={role !== 'admin' ? undefined : () => { setInboxSettingsTab(inboxMode === 'tickets' ? 'tickets' : 'chat'); setInboxSettingsOpen(true); }}
         onOpenScorecardBuilder={() => setShowScorecardBuilder(true)}
         onOpenVoipDialer={() => { setVoipDialerNumber(''); setShowVoipDialer(true); }}
         extraFilters={handoffPage ? aiViewFilters : undefined}
         mode={inboxMode}
-        onModeChange={ticketsOnly ? undefined : (m) => { setInboxMode(m); setSelectedView('home'); }}
+        onModeChange={role !== 'admin' ? undefined : (m) => { setInboxMode(m); setSelectedView('home'); }}
         ticketViews={ticketViews}
         selectedTicketView={ticketView}
         onTicketViewChange={handleTicketViewChange}
@@ -799,7 +810,7 @@ function TeamInbox() {
                   messages={[]}
                   assignee={headerAssignee(aiConversation, aiInbox.agentDisabled, (to) => assignConversation(aiConversation.id, to))}
                   status={{ value: convStatus[aiConversation.id] ?? 'Open', onChange: (v) => setConversationStatus(aiConversation.id, v) }}
-                  timeline={<AiConversationTimeline conversation={aiConversation} onCreateTicket={(m) => setCreating({ link: linkFor(aiConversation, m) })} />}
+                  timeline={<AiConversationTimeline conversation={aiConversation} onCreateTicket={canTickets ? (m) => setCreating({ link: linkFor(aiConversation, m) }) : undefined} />}
                   onSendMessage={(text) => sendReply(aiConversation.id, text)}
                   onSendNote={(text) => aiInbox.sendNote(aiConversation.id, text)}
                   onToggleContactInfo={() => setRightPanelOpen((v) => !v)}
@@ -838,7 +849,7 @@ function TeamInbox() {
                   contact={contactInfo}
                   chatId={selectedChatId!}
                   attributeList={handoffPage ? aiConversation?.fields : undefined}
-                  {...(handoffPage && aiConversation ? (() => {
+                  {...(handoffPage && aiConversation && canTickets ? (() => {
                     const current = currentTicketOf(aiConversation.id);
                     const others = tickets.filter((t) => live(t) && t.contactId === aiConversation.id && isOpen(t.status) && t.id !== current?.id);
                     return {

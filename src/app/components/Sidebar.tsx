@@ -473,8 +473,8 @@ export function Sidebar({
             <div className="space-y-1">
               {ticketViews.map((view) => (
                 <React.Fragment key={view.name}>
-                {/* Deleted tickets sit apart from the working views (R1.6). */}
-                {view.name === 'Deleted' && <div className="my-2 h-px bg-gray-200" />}
+                {/* Solved and Archived sit apart from the working views. */}
+                {view.name === 'Solved' && <div className="my-2 h-px bg-gray-200" />}
                 <button
                   onClick={() => onTicketViewChange?.(view.name)}
                   className={`group w-full flex items-center justify-between p-2 rounded-md text-xs transition-colors ${
@@ -726,8 +726,8 @@ export function Sidebar({
         </>)}
       </div>
 
-      {/* Settings stays at the bottom while the views scroll */}
-      <div className={`shrink-0 border-t border-[#e7e9e8] px-4 py-3 transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : 'opacity-100'}`}>
+      {/* Settings stays at the bottom while the views scroll; hidden without access */}
+      {onSettingsClick && <div className={`shrink-0 border-t border-[#e7e9e8] px-4 py-3 transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : 'opacity-100'}`}>
         {/* Opens Settings › Tickets when in Tickets, Team Inbox settings otherwise */}
         <button
           type="button"
@@ -737,7 +737,7 @@ export function Sidebar({
           <Settings className="w-4 h-4 text-gray-500" />
           <span className="whitespace-nowrap">Settings</span>
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

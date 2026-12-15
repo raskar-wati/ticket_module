@@ -48,7 +48,7 @@ export const USE_CASES: UseCase[] = [
     title: 'Ticket list and views',
     points: [
       'Tickets sit next to Team Inbox, one tab away.',
-      'Opens on My open. Views: My open, All open, Unassigned, Overdue, All tickets; Deleted and Archived below.',
+      'Opens on My open. Views: My open, All open, Unassigned, Overdue, All tickets; Solved and Archived below.',
       'Filters can be saved as a custom filter, as in Team Inbox; it shows in the side nav.',
       'Each row shows contact, priority, due date and assignee.',
     ],
@@ -231,13 +231,12 @@ export const USE_CASES: UseCase[] = [
   {
     id: 'delete',
     group: 'Ticket lifecycle',
-    title: 'Deleted tickets and restoring',
+    title: 'Deleting a ticket',
     points: [
       'Owners and admins delete mistaken or duplicate tickets from ⋯.',
-      'They wait in Deleted for 30 days, read only, then go for good.',
-      'Restore puts it back where it was.',
+      'It leaves every view. Undo in the toast puts it back.',
     ],
-    run: (sim) => { sim.deleteTicket('TKT-1036'); sim.showTickets('Deleted', 'TKT-1036'); },
+    run: (sim) => { sim.showTickets('All tickets', 'TKT-1036'); },
   },
   {
     id: 'closed',

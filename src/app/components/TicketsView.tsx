@@ -22,7 +22,7 @@ import { AI_AGENTS, ME, TEAMS, TEAMMATES, Assignee } from '../lib/aiInbox';
 import { getTicketConfig,
   CATEGORIES, NUMBERS, blankFields, PRIORITY_COLOR, STATUS_OPTIONS, STATUS_STYLE, TICKET_PRIORITIES, TICKET_TAGS, statusName,
   ActivityItem, EventIcon, isOpen, Ticket, TicketComment, TicketField, TicketEvent, TicketPriority, TicketStatus, dueLabel, isOverdue, nowLabel,
-  applyPatch, autoCloseOn, autoSolveOn, purgeOn, shortDate, RESTORE_DAYS, FIELDS, FieldDef, defaultStatusName, isRequired, missingRequired,
+  applyPatch, autoCloseOn, autoSolveOn, purgeOn, shortDate, FIELDS, FieldDef, defaultStatusName, isRequired, missingRequired,
 } from '../data/tickets';
 
 // Tickets in the Team Inbox: the list, the ticket itself, and its properties,
@@ -801,7 +801,7 @@ function TicketDetail({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {ticket.id.replace('TKT-', '#')}?</AlertDialogTitle>
             <AlertDialogDescription>
-              It moves to Deleted tickets, where it can be restored for {RESTORE_DAYS} days. After that it’s deleted for good.
+              It’s removed from every view. You can undo right after deleting.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -864,10 +864,23 @@ function FieldInput({ field, value, onChange, disabled }: { field: FieldDef; val
         </div>
       );
     }
+    case 'longtext':
+      return (
+        <textarea
+          value={value}
+          rows={1}
+          placeholder="Empty"
+          disabled={disabled}
+          aria-label={field.label}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${FIELD_INPUT} h-auto min-h-8 resize-none py-[6px] [field-sizing:content]`}
+        />
+      );
     default:
       return (
         <input
-          type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+          type={({ number: 'number', decimal: 'number', date: 'date', datetime: 'datetime-local', url: 'url' } as Record<string, string>)[field.type] ?? 'text'}
+          step={field.type === 'decimal' ? 'any' : field.type === 'number' ? 1 : undefined}
           value={value}
           placeholder="Empty"
           disabled={disabled}

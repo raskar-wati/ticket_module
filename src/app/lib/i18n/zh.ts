@@ -185,7 +185,7 @@ export const ZH: Record<string, string> = {
   'Archived and deleted tickets aren’t counted.': '已归档和已删除的工单不计入统计。',
   'archived and won’t be exported.': '已归档，不会被导出。',
   'Required fields aren’t checked for tickets created by rules, auto-solved tickets, or archived tickets.': '由规则创建的工单、自动解决的工单和已归档的工单不检查必填字段。',
-  'Deleted tickets and restoring': '已删除工单和恢复',
+  'Deleting a ticket': '删除工单',
   'Closed tickets are read only': '已关闭工单只读',
   'Note and comments': '备注和评论',
   'Notifications': '通知',
@@ -198,7 +198,7 @@ export const ZH: Record<string, string> = {
 
   // Talking points
   'Tickets sit next to Team Inbox, one tab away.': '工单就在团队收件箱旁边，切换一个标签即可。',
-  'Opens on My open. Views: My open, All open, Unassigned, Overdue, All tickets; Deleted and Archived below.': '默认打开“我的未结”。视图：我的未结、全部未结、未分配、已逾期、全部工单；下方是“已删除”和“已归档”。',
+  'Opens on My open. Views: My open, All open, Unassigned, Overdue, All tickets; Solved and Archived below.': '默认打开“我的未结”。视图：我的未结、全部未结、未分配、已逾期、全部工单；下方是“已解决”和“已归档”。',
   'Filters can be saved as a custom filter, as in Team Inbox; it shows in the side nav.': '筛选条件可以像团队收件箱一样保存为自定义筛选，并显示在侧边导航中。',
   'Each row shows contact, priority, due date and assignee.': '每行显示联系人、优先级、截止日期和处理人。',
   'Status, priority, assignee, due date, category and custom fields.': '状态、优先级、处理人、截止日期、分类和自定义字段。',
@@ -236,7 +236,7 @@ export const ZH: Record<string, string> = {
   'Left out of reports and exports by default.': '默认不计入报表和导出。',
   'Reopening it clears the mark.': '重新打开后会清除此标记。',
   'Owners and admins delete mistaken or duplicate tickets from ⋯.': '所有者和管理员可在 ⋯ 中删除误建或重复的工单。',
-  'They wait in Deleted for 30 days, read only, then go for good.': '它们在“已删除”中只读保留 30 天，之后永久删除。',
+  'It leaves every view. Undo in the toast puts it back.': '工单会从所有视图中移除。点击提示中的“撤销”即可恢复。',
   'Restore puts it back where it was.': '恢复后回到原来的位置。',
   'Closed four days after solving. Nothing can be edited or commented.': '解决四天后关闭，无法再编辑或评论。',
   'A new request from the customer gets a new ticket.': '客户的新请求会生成新工单。',
@@ -673,6 +673,14 @@ export const ZH: Record<string, string> = {
 
   // Settings
   'Team Inbox settings': '团队收件箱设置',
+  'Signed in as': '登录身份',
+  'Administrator': '管理员',
+  'Operator': '客服',
+  'Long text': '长文本',
+  'Decimal': '小数',
+  'Date and time': '日期和时间',
+  'URL': '网址',
+  'It’s removed from every view. You can undo right after deleting.': '工单会从所有视图中移除。删除后可以立即撤销。',
   'Drag to move': '拖动以移动',
   'Tickets follow the conversation': '工单跟随会话',
   'Each ticket stays with its conversation: same assignee, its own messages and first response time. Turn off if colleagues outside the chat, such as a warehouse team, often handle tickets.': '每个工单都与其会话保持一致：处理人相同，并有自己的消息和首次响应时间。如果经常由会话以外的同事（例如仓库团队）处理工单，请关闭此项。',

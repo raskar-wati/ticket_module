@@ -212,7 +212,7 @@ function Statuses({ tickets, setTickets }: { tickets: Ticket[]; setTickets: Tick
           <section key={cat} className="flex flex-col gap-1">
             <GroupHead action={custom && adding !== cat
               ? <AddButton disabled={customCount >= MAX_CUSTOM_STATUSES} onClick={() => setAdding(cat)}>Add status</AddButton>
-              : !custom ? <span className="text-[12px] text-black/45">Set by Wati</span> : null}>
+              : !custom ? <span className="text-[12px] text-black/45">Default</span> : null}>
               <StatusIcon status={cat} /> {cat}
             </GroupHead>
             <div className={LIST}>
